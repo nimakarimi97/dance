@@ -85,7 +85,7 @@ export function refreshUser() {
 
 export function signInWithGoogle() {
   const origin = window.location.origin
-  return account.createOAuth2Session({
+  return account.createOAuth2Token({
     provider: OAuthProvider.Google,
     success: `${origin}/auth/success`,
     failure: `${origin}/auth/failure`,
