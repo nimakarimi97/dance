@@ -2,6 +2,7 @@
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 import { DANCE_STYLES, DIFFICULTIES, validateFigureRows } from '../../shared/figure-schema.js'
 import { applyFigureRows, listFigureAudit, listRoleAudit } from '../lib/admin-api.js'
+import { currentUser } from '../lib/auth.js'
 
 const props = defineProps({ figures: { type: Array, default: () => [] } })
 const emit = defineEmits(['changed'])
@@ -22,6 +23,10 @@ const nextCursor = shallowRef(null)
 const auditBusy = shallowRef(false)
 const auditError = shallowRef('')
 const labels = { beginner: 'Principiante', intermediate: 'Intermedio', advanced: 'Avanzato' }
+const auditDateFormatter = new Intl.DateTimeFormat('it', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+})
 const selectionRows = computed(() => props.figures.filter(figure => selected.value.includes(figure.id || figure.$id)).map(figure => ({
   id: figure.id || figure.$id,
   data: { difficulty: difficulty.value || null },
@@ -41,6 +46,66 @@ function invalidate() {
 watch([json, mode, selected, difficulty], invalidate)
 watch(() => props.figures, invalidatePreview)
 watch(auditKind, () => { audit.value = null; nextCursor.value = null; auditError.value = '' })
+
+function formatAuditDate(value) {
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? value : auditDateFormatter.format(date)
+}
+
+function formatAuditValue(value) {
+  if (typeof value === 'string') {
+    try {
+      return JSON.stringify(JSON.parse(value), null, 2)
+    } catch {
+      return value
+    }
+  }
+  return JSON.stringify(value, null, 2) ?? '—'
+}
+
+function auditSnapshot(value) {
+  if (typeof value !== 'string') return value && typeof value === 'object' ? value : { value }
+  try {
+    const parsed = JSON.parse(value)
+    return parsed && typeof parsed === 'object' ? parsed : { value: parsed }
+  } catch {
+    return { value }
+  }
+}
+
+function auditTargetName(entry) {
+  if (entry.targetName) return entry.targetName
+  for (const snapshot of [entry.after, entry.before]) {
+    const name = auditSnapshot(snapshot).nome
+    if (typeof name === 'string' && name.trim()) return name.trim()
+  }
+  return entry.kind === 'role' ? 'Utente non disponibile' : 'Figura senza nome'
+}
+
+function auditActorName(entry) {
+  if (entry.actorId && entry.actorId === currentUser.value?.$id && currentUser.value.name?.trim()) {
+    return currentUser.value.name.trim()
+  }
+  return entry.actorName || 'Utente non disponibile'
+}
+
+function auditDiff(entry) {
+  const previous = entry.action === 'create' ? {} : auditSnapshot(entry.before)
+  const current = entry.action === 'delete' ? {} : auditSnapshot(entry.after)
+  const keys = [...new Set([...Object.keys(previous), ...Object.keys(current)])]
+  return keys.flatMap(key => {
+    const oldValue = previous[key]
+    const newValue = current[key]
+    if (JSON.stringify(oldValue) === JSON.stringify(newValue)) return []
+    return [{
+      key,
+      before: Object.hasOwn(previous, key) ? formatAuditValue(oldValue) : '—',
+      after: Object.hasOwn(current, key) ? formatAuditValue(newValue) : '—',
+      hadBefore: Object.hasOwn(previous, key),
+      hasAfter: Object.hasOwn(current, key),
+    }]
+  })
+}
 
 async function reportError(text) {
   error.value = text
@@ -171,8 +236,13 @@ async function loadAudit(more = false) {
       <button class="operation-button primary" type="button" :disabled="busy || !confirmed" @click="apply">{{ busy ? 'Salvataggio…' : `Conferma ${draft.length} ${draft.length === 1 ? 'figura' : 'figure'}` }}</button>
     </section>
     <section class="audit-section" aria-labelledby="audit-title">
-      <h3 id="audit-title">Cronologia verificabile</h3>
-      <p class="help">Operazioni registrate dal server. I ruoli sono visibili solo ai super admin.</p>
+      <header class="audit-header">
+        <div>
+          <h3 id="audit-title">Cronologia verificabile</h3>
+          <p class="help">Operazioni registrate dal server. I ruoli sono visibili solo ai super admin.</p>
+        </div>
+        <span v-if="audit?.length" class="audit-count">{{ audit.length }} {{ audit.length === 1 ? 'evento' : 'eventi' }}</span>
+      </header>
       <div class="audit-controls">
         <label class="operation-field">Registro
           <select v-model="auditKind" :disabled="auditBusy">
@@ -183,16 +253,42 @@ async function loadAudit(more = false) {
         <button class="operation-button" type="button" :disabled="auditBusy" @click="loadAudit()">{{ auditBusy ? 'Caricamento…' : 'Carica cronologia' }}</button>
       </div>
       <p v-if="auditError" class="operation-error" role="alert">{{ auditError }}</p>
-      <p v-if="audit && !audit.length" class="help">Nessuna operazione registrata.</p>
+     <p v-if="auditBusy && !audit?.length" class="audit-empty" role="status">Caricamento della cronologia…</p>
+     <p v-else-if="audit && !audit.length" class="audit-empty">Nessuna operazione registrata.</p>
       <ol v-if="audit?.length" class="audit-list">
         <li v-for="entry in audit" :key="entry.$id">
-          <strong>{{ entry.action }} · {{ entry.targetId }}</strong>
-          <small>{{ entry.actorId }} · {{ entry.status }} · {{ entry.$createdAt }}</small>
-          <details><summary>Confronta prima / dopo</summary><pre>Prima: {{ entry.before }}
-Dopo: {{ entry.after }}</pre><small>Operazione: {{ entry.operationId }}</small></details>
+         <article class="audit-entry">
+           <div class="audit-entry-heading">
+             <span class="audit-action">{{ entry.action }}</span>
+             <span class="audit-target">{{ auditTargetName(entry) }}</span>
+             <span class="audit-status" :data-status="entry.status">{{ entry.status }}</span>
+           </div>
+           <div class="audit-meta">
+             <span><span class="audit-meta-label">Attore</span><strong class="audit-actor">{{ auditActorName(entry) }}</strong></span>
+             <span><span class="audit-meta-label">Data</span><time :datetime="entry.$createdAt">{{ formatAuditDate(entry.$createdAt) }}</time></span>
+           </div>
+           <details class="audit-details">
+             <summary>Confronta prima / dopo</summary>
+             <div v-if="auditDiff(entry).length" class="audit-diff" :class="{ 'single-side': ['create', 'delete'].includes(entry.action) }">
+               <p class="audit-diff-legend">
+                 <span class="audit-diff-spacer" aria-hidden="true"></span>
+                 <span v-if="entry.action !== 'create'" class="removed-label">− Prima</span>
+                 <span v-if="entry.action !== 'delete'" class="added-label">+ Dopo</span>
+               </p>
+               <div v-for="change in auditDiff(entry)" :key="change.key" class="audit-change"
+                 :class="{ 'is-create': entry.action === 'create', 'is-delete': entry.action === 'delete' }">
+                 <strong class="audit-change-key">{{ change.key }}</strong>
+                 <pre v-if="entry.action !== 'create'" class="audit-removed">{{ change.hadBefore ? change.before : '— Campo assente' }}</pre>
+                 <pre v-if="entry.action !== 'delete'" class="audit-added">{{ change.hasAfter ? change.after : '— Campo rimosso' }}</pre>
+               </div>
+             </div>
+             <p v-else class="audit-no-diff">Nessuna variazione nei dati.</p>
+             <p class="audit-operation"><span>Operazione</span><code>{{ entry.operationId }}</code></p>
+           </details>
+         </article>
         </li>
       </ol>
-      <button v-if="nextCursor" class="operation-button" type="button" :disabled="auditBusy" @click="loadAudit(true)">Carica altre operazioni</button>
+     <button v-if="nextCursor" class="operation-button audit-more" type="button" :disabled="auditBusy" @click="loadAudit(true)">{{ auditBusy ? 'Caricamento…' : 'Carica altre operazioni' }}</button>
     </section>
   </section>
 </template>
@@ -221,15 +317,49 @@ Dopo: {{ entry.after }}</pre><small>Operazione: {{ entry.operationId }}</small><
 .selection-row input, .confirm-row input { flex-shrink: 0; width: 1.25rem; height: 1.25rem; accent-color: var(--studio-accent); }
 .selection-row span { min-width: 0; overflow-wrap: anywhere; }
 .selection-row small, .audit-list small { display: block; color: var(--studio-muted); margin-top: .25rem; }
-.batch-preview, .audit-section { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--studio-line); }
-.batch-preview h3, .audit-section h3 { margin: 0 0 1rem; font-size: 1.1rem; }
+.batch-preview, .audit-section { margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--studio-line); }
+.batch-preview h3, .audit-section h3 { margin: 0; font-size: 1.1rem; }
 .preview-list, .audit-list { padding-left: 1.25rem; display: grid; gap: 1rem; }
 .preview-list { max-height: 24rem; overflow: auto; }
-.figure-operations pre { max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; line-height: 1.5; color: var(--studio-muted); }
+.figure-operations pre { max-width: 100%; margin: .5rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; line-height: 1.5; color: var(--studio-muted); }
 .figure-operations summary { min-height: 44px; display: list-item; align-content: center; cursor: pointer; }
-.audit-controls { display: flex; gap: .75rem; align-items: end; flex-wrap: wrap; }
-.audit-controls .operation-field { flex: 1; min-width: 8rem; }
-.audit-list li { overflow-wrap: anywhere; }
+.audit-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.audit-header .help { margin: .5rem 0 0; }
+.audit-count { flex: 0 0 auto; padding: .3rem .65rem; border: 1px solid var(--studio-line); border-radius: 999px; color: var(--studio-muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.audit-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .75rem; align-items: end; }
+.audit-controls .operation-field { min-width: 8rem; }
+.audit-list { padding: 0; list-style: none; }
+.audit-list li { min-width: 0; }
+.audit-entry { min-width: 0; padding: 1rem; border: 1px solid var(--studio-line); border-radius: .75rem; background: var(--studio-panel-soft); }
+.audit-entry-heading { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; min-width: 0; }
+.audit-action { padding: .2rem .55rem; border-radius: .35rem; background: var(--studio-accent-soft); color: var(--studio-accent); font-size: .78rem; font-weight: 700; text-transform: capitalize; }
+.audit-target { min-width: 0; overflow: hidden; color: var(--studio-text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .9rem; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.audit-status { margin-left: auto; padding: .2rem .5rem; border: 1px solid var(--studio-line); border-radius: 999px; color: var(--studio-muted); font-size: .75rem; }
+.audit-status[data-status='completed'] { border-color: color-mix(in srgb, var(--studio-success) 40%, var(--studio-line)); color: var(--studio-success); }
+.audit-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem 1rem; margin-top: .75rem; color: var(--studio-muted); font-size: .8rem; }
+.audit-meta > span { display: grid; gap: .2rem; min-width: 0; }
+.audit-actor { overflow-wrap: anywhere; color: var(--studio-text); font-weight: 600; }
+.audit-meta-label, .audit-operation > span { font-size: .72rem; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; }
+.audit-meta code, .audit-operation code { overflow-wrap: anywhere; color: var(--studio-text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .78rem; }
+.audit-details { margin-top: .75rem; border-top: 1px solid var(--studio-line); }
+.audit-details summary { color: var(--studio-text); font-size: .9rem; font-weight: 600; }
+.audit-diff { display: grid; gap: .5rem; margin-top: .75rem; }
+.audit-diff-legend { display: grid; grid-template-columns: minmax(8rem, .7fr) repeat(2, minmax(0, 1fr)); gap: .5rem; margin: 0; color: var(--studio-muted); font-size: .75rem; font-weight: 650; text-align: center; }
+.audit-diff.single-side .audit-diff-legend { grid-template-columns: minmax(8rem, .7fr) minmax(0, 1fr); }
+.audit-diff-legend .removed-label { color: #e5534b; }
+.audit-diff-legend .added-label { color: #2da44e; }
+.audit-change { display: grid; grid-template-columns: minmax(8rem, .7fr) repeat(2, minmax(0, 1fr)); gap: .5rem; align-items: stretch; min-width: 0; }
+.audit-change.is-create { grid-template-columns: minmax(8rem, .7fr) minmax(0, 1fr); }
+.audit-change.is-delete { grid-template-columns: minmax(8rem, .7fr) minmax(0, 1fr); }
+.audit-change-key { align-self: center; overflow-wrap: anywhere; color: var(--studio-text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .78rem; }
+.audit-change pre { min-width: 0; max-height: 16rem; overflow: auto; margin: 0; padding: .6rem; border-left: 3px solid transparent; border-radius: .25rem; }
+.audit-change .audit-removed { border-left-color: #e5534b; background: color-mix(in srgb, #e5534b 12%, var(--studio-panel)); color: var(--studio-text); }
+.audit-change .audit-added { border-left-color: #2da44e; background: color-mix(in srgb, #2da44e 12%, var(--studio-panel)); color: var(--studio-text); }
+.audit-change .audit-empty-value { color: var(--studio-muted); font-style: italic; }
+.audit-no-diff { margin: .75rem 0 0; color: var(--studio-muted); font-size: .85rem; }
+.audit-operation { display: grid; gap: .3rem; margin: .75rem 0 0; color: var(--studio-muted); }
+.audit-empty { margin: 1rem 0 0; padding: 1.25rem; border: 1px dashed var(--studio-line); border-radius: .75rem; color: var(--studio-muted); text-align: center; }
+.audit-more { margin-top: 1rem; }
 .operation-error, .row-errors { color: var(--studio-warning); line-height: 1.5; }
 .operation-status { color: var(--brand-text); }
 .row-errors { padding-left: 1.25rem; }
@@ -237,5 +367,14 @@ Dopo: {{ entry.after }}</pre><small>Operazione: {{ entry.operationId }}</small><
   .figure-operations { padding: 1rem; }
   .operation-button { width: 100%; }
   .audit-controls { display: grid; }
+  .audit-change { grid-template-columns: minmax(0, 1fr); }
+  .audit-change.is-create, .audit-change.is-delete { grid-template-columns: minmax(0, 1fr); }
+  .audit-diff-legend { grid-template-columns: minmax(0, 1fr); }
+  .audit-diff.single-side .audit-diff-legend { grid-template-columns: minmax(0, 1fr); }
+  .audit-diff-spacer { display: none; }
+  .audit-diff-legend span { text-align: left; }
+  .audit-change-key { padding-top: .35rem; }
+  .audit-meta { grid-template-columns: minmax(0, 1fr); }
+  .audit-controls { grid-template-columns: minmax(0, 1fr); }
 }
 </style>

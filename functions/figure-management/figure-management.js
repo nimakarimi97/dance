@@ -82,7 +82,21 @@ export function createFigureManagementHandler(api) {
         if ((body.cursor !== undefined && !validFigureId(body.cursor)) || (body.limit !== undefined && (!Number.isInteger(body.limit) || body.limit < 1 || body.limit > 50))) {
           return res.json({ error: 'Invalid pagination.' }, 400)
         }
-        return res.json(await api.listAudit({ cursor: body.cursor, limit: body.limit ?? 25 }))
+        const page = await api.listAudit({ cursor: body.cursor, limit: body.limit ?? 25 })
+        const actorNames = new Map()
+        await Promise.all([...new Set(page.entries.map(entry => entry.actorId))].map(async actorId => {
+          try {
+            const user = await api.getUser(actorId)
+            actorNames.set(actorId, user.name?.trim() || '')
+          } catch (cause) {
+            if (cause.code !== 404) throw cause
+            actorNames.set(actorId, '')
+          }
+        }))
+        return res.json({
+          ...page,
+          entries: page.entries.map(entry => ({ ...entry, actorName: actorNames.get(entry.actorId) || '' })),
+        })
       }
       if (body.action === 'delete') {
         if (!validFigureId(body.id) || typeof body.expectedUpdatedAt !== 'string' || !Number.isFinite(Date.parse(body.expectedUpdatedAt))) {

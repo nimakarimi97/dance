@@ -66,6 +66,28 @@ test('non-super-admins cannot list users or change labels', async () => {
   assert.equal(updateCalled, false)
 })
 
+test('role audit resolves actor and target display names', async () => {
+  const handler = createUserManagementHandler({
+    async getUser(userId) {
+      return {
+        $id: userId,
+        name: { 'admin-1': 'Ada Lovelace', 'member-1': 'Grace Hopper' }[userId],
+        labels: userId === 'admin-1' ? ['superadmin'] : [],
+      }
+    },
+    async listAudit() {
+      return { entries: [{ actorId: 'admin-1', targetId: 'member-1' }], nextCursor: null }
+    },
+  })
+  const call = makeContext({ action: 'audit' })
+
+  await handler(call.context)
+
+  assert.equal(call.response.status, 200)
+  assert.equal(call.response.payload.entries[0].actorName, 'Ada Lovelace')
+  assert.equal(call.response.payload.entries[0].targetName, 'Grace Hopper')
+})
+
 test('role updates preserve unrelated labels and cannot target the caller', async () => {
   let updatedLabels
   const handler = createUserManagementHandler({

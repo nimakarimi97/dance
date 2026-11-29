@@ -154,10 +154,21 @@ test('failed audit or unavailable transactions never falls back to direct writes
   assert.equal(unavailable.calls.some(call => call[0] === 'write'), false)
 })
 
-test('admin audit listing forwards validated cursor pagination', async () => {
-  const f = fixture()
-  assert.equal((await f.run({ action: 'audit', cursor: 'last-row', limit: 10 })).status, 200)
-  assert.deepEqual(f.calls.at(-1), ['list', { cursor: 'last-row', limit: 10 }])
+test('admin audit listing resolves actor names and forwards validated cursor pagination', async () => {
+  let listOptions
+  const f = fixture({
+    async getUser(id) {
+      return id === 'trusted' ? { labels: ['admin'], name: 'Nima Karimi' } : { name: 'Nima Karimi' }
+    },
+    async listAudit(options) {
+      listOptions = options
+      return { entries: [{ actorId: 'trusted' }], nextCursor: null }
+    },
+  })
+  const response = await f.run({ action: 'audit', cursor: 'last-row', limit: 10 })
+  assert.equal(response.status, 200)
+  assert.equal(response.payload.entries[0].actorName, 'Nima Karimi')
+  assert.deepEqual(listOptions, { cursor: 'last-row', limit: 10 })
   assert.equal((await f.run({ action: 'audit', limit: 51 })).status, 400)
 })
 

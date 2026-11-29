@@ -58,7 +58,26 @@ export function createUserManagementHandler(api) {
       if (action === 'audit') {
         if ((cursor !== undefined && (typeof cursor !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/.test(cursor)))
           || !Number.isInteger(limit) || limit < 1 || limit > 50) return res.json({ error: 'Invalid pagination.' }, 400)
-        return res.json(await api.listAudit({ cursor, limit }))
+        const page = await api.listAudit({ cursor, limit })
+        const userNames = new Map()
+        const userIds = [...new Set(page.entries.flatMap(entry => [entry.actorId, entry.targetId]).filter(Boolean))]
+        await Promise.all(userIds.map(async userId => {
+          try {
+            const user = await api.getUser(userId)
+            userNames.set(userId, user.name?.trim() || '')
+          } catch (cause) {
+            if (cause.code !== 404) throw cause
+            userNames.set(userId, '')
+          }
+        }))
+        return res.json({
+          ...page,
+          entries: page.entries.map(entry => ({
+            ...entry,
+            actorName: userNames.get(entry.actorId) || '',
+            targetName: userNames.get(entry.targetId) || '',
+          })),
+        })
       }
       if (action === 'list') {
         const users = await listAllUsers(api)
