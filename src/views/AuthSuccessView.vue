@@ -1,14 +1,20 @@
 <script setup>
 import { onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { authError, refreshUser, isLoggedIn } from '../lib/auth.js'
+import { useRoute, useRouter } from 'vue-router'
+import { authError, completeOAuthLogin, refreshUser, isLoggedIn } from '../lib/auth.js'
 
 const router = useRouter()
+const route = useRoute()
 const status = ref('in-progress')
 const error = ref('')
 
 onMounted(async () => {
-  await refreshUser()
+  try {
+    await completeOAuthLogin(route.query.userId, route.query.secret)
+  } catch (e) {
+    console.error('OAuth session creation failed', e)
+    await refreshUser()
+  }
   if (isLoggedIn.value) return router.replace({ name: 'dashboard' })
 
   status.value = 'error'
