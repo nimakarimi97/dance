@@ -13,6 +13,10 @@ import Footer from './components/Footer.vue'
 
 const route = useRoute()
 const authEnabled = isFeatureEnabled('auth')
+const danceIcons = {
+  salsa: '/dance-icons/salsa-couple.svg',
+  bachata: '/dance-icons/bachata-embrace.svg',
+}
 const danceList = Object.values(dances)
 const baseTitle = 'Salsa & Bachata · Figure'
 const blobs = ref(null)
@@ -142,9 +146,10 @@ function trackNavigation(target) {
         class="tab" :class="{ 'tab-on': activeDance === dance.id }" :data-dance="dance.id"
         @click="trackNavigation(`dance:${dance.id}`)"
         :aria-current="activeDance === dance.id ? 'page' : undefined">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3zm11-2a3 3 0 1 1-3-3 3 3 0 0 1 3 3z" />
-        </svg>
+        <span class="tab-dance-icon" :style="{
+          maskImage: `url(${danceIcons[dance.id]})`,
+          WebkitMaskImage: `url(${danceIcons[dance.id]})`,
+        }" aria-hidden="true"></span>
         <span>{{ dance.nome }}</span>
       </RouterLink>
       <RouterLink v-if="authEnabled" :to="isLoggedIn ? { name: 'dashboard' } : { name: 'auth' }" class="tab"
@@ -310,6 +315,16 @@ function trackNavigation(target) {
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.tab-dance-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: 0 0 auto;
+  background-color: currentColor;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
 }
 
 .tab-on {

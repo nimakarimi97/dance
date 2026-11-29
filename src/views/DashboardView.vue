@@ -58,6 +58,10 @@ const activeSectionLabel = computed(
 let editorTrigger = null
 
 const firstName = computed(() => currentUser.value?.name?.trim().split(/\s+/)[0] || 'in pista')
+const danceIcons = {
+  salsa: '/dance-icons/salsa-couple.svg',
+  bachata: '/dance-icons/bachata-embrace.svg',
+}
 const initials = computed(() =>
   (currentUser.value?.name || currentUser.value?.email || '')
     .trim()
@@ -282,7 +286,10 @@ async function signOutUser() {
               <RouterLink v-for="dance in danceSummary" :key="dance.id"
                 :to="{ name: 'danza', params: { danza: dance.id } }" class="dance-summary" :data-dance="dance.id">
                 <div class="dance-summary-top">
-                  <span class="dance-initial" aria-hidden="true">{{ dance.nome[0] }}</span>
+                  <span class="dance-summary-icon" :style="{
+                    maskImage: `url(${danceIcons[dance.id]})`,
+                    WebkitMaskImage: `url(${danceIcons[dance.id]})`,
+                  }" aria-hidden="true"></span>
                   <StudioIcon name="arrow" />
                 </div>
                 <h3>{{ dance.nome }}</h3>
@@ -695,11 +702,14 @@ async function signOutUser() {
   color: var(--studio-muted);
 }
 
-.dance-initial {
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1;
-  color: #ddd6fe;
+.dance-summary-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: 0 0 auto;
+  background-color: var(--studio-muted);
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
 }
 
 .dance-summary h3 {
