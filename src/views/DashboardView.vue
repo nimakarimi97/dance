@@ -47,9 +47,9 @@ const activeSection = shallowRef(defaultSection())
 const sectionTitles = {
   panoramica: 'Panoramica',
   pratica: 'La mia pratica',
-  operazioni: 'Importazione e cronologia',
-  catalogo: 'Catalogo figure',
-  visualizzazioni: 'Visualizzazioni',
+  operazioni: 'Import e audit',
+  catalogo: 'Catalogo',
+  visualizzazioni: 'Statistiche',
   utenti: 'Utenti',
   account: 'Il mio account',
 }
@@ -97,6 +97,13 @@ const missingVideo = computed(() => figures.value.length - withVideo.value)
 const videoCoverage = computed(() =>
   figures.value.length ? Math.round((withVideo.value / figures.value.length) * 100) : 0,
 )
+const coverageMessage = computed(() => {
+  if (loading.value || error.value) return 'I dati saranno disponibili con il catalogo.'
+  if (missingVideo.value) return 'Aggiungi i video mancanti per passare dalla teoria alla pista.'
+  return figures.value.length
+    ? 'Ogni figura ha il suo video. Il repertorio è pronto.'
+    : 'Il primo video darà vita al tuo catalogo.'
+})
 const joinedDate = computed(() => {
   const date = currentUser.value?.registration
   return date ? new Intl.DateTimeFormat('it', { month: 'long', year: 'numeric' }).format(new Date(date)) : null
@@ -213,10 +220,10 @@ async function signOutUser() {
         </div>
       </header>
 
-      <div v-if="savedId" class="save-notice" role="status">
-        <StudioIcon name="check" /><span>Figura salvata.
-          <RouterLink :to="{ name: 'figura', params: { figura: savedId } }">Apri la figura</RouterLink>
-        </span><button type="button" aria-label="Chiudi conferma" @click="savedId = ''">
+      <div v-if="savedId" class="save-notice">
+        <StudioIcon name="check" /><span role="status">Figura salvata.</span>
+        <RouterLink :to="{ name: 'figura', params: { figura: savedId } }">Apri la figura</RouterLink>
+        <button type="button" aria-label="Chiudi conferma" @click="savedId = ''">
           <StudioIcon name="close" />
         </button>
       </div>
@@ -263,19 +270,7 @@ async function signOutUser() {
             </div>
             <progress v-if="!loading && !error" :value="withVideo" :max="figures.length || 1"
               aria-label="Figure con video" />
-            <p>
-              {{
-                loading || error
-                  ? 'I dati saranno disponibili con il catalogo.'
-                  : missingVideo
-                    ? `${missingVideo} ${missingVideo === 1 ? 'figura aspetta' : 'figure aspettano'} un video per passare
-              dalla
-              teoria alla pista.`
-                    : figures.length
-                      ? 'Ogni figura ha il suo video. Il repertorio è pronto.'
-                      : 'Il primo video darà vita al tuo catalogo.'
-              }}
-            </p>
+            <p>{{ coverageMessage }}</p>
             <button v-if="catalogEnabled && missingVideo && !loading && !error" type="button" class="text-action"
               @click="showMissingVideos">
               Vedi le figure senza video
@@ -283,23 +278,23 @@ async function signOutUser() {
             </button>
           </section>
         </div>
-        <AdminAnalyticsSnapshot
-          v-if="isAdmin && analyticsEnabled"
-          @open-analytics="showSection('visualizzazioni')"
-        />
+        <AdminAnalyticsSnapshot v-if="isAdmin && analyticsEnabled" @open-analytics="showSection('visualizzazioni')" />
 
       </template>
 
       <p v-if="activeSection === 'catalogo' && deleteError" class="account-error" role="alert">{{ deleteError }}</p>
       <p v-if="activeSection === 'catalogo' && deleteMessage" role="status">{{ deleteMessage }}</p>
       <DashboardCatalog v-if="activeSection === 'catalogo'" :figures="figures" :loading="loading" :error="error"
-        :admin="isAdmin && figureEditorEnabled" :deleting-id="deletingFigureId" :user-id="currentUser?.$id" v-model:video-filter="videoFilter" @create="openEditor()"
-        @edit="openEditor" @delete="deleteFigure" @retry="retry" />
+        :admin="isAdmin && figureEditorEnabled" :deleting-id="deletingFigureId" :user-id="currentUser?.$id"
+        v-model:video-filter="videoFilter" @create="openEditor()" @edit="openEditor" @delete="deleteFigure"
+        @retry="retry" />
 
-      <PersonalPractice v-if="activeSection === 'pratica'" ref="personal-practice" :figures="figures" :catalog-loading="loading" :catalog-error="error" />
+      <PersonalPractice v-if="activeSection === 'pratica'" ref="personal-practice" :figures="figures"
+        :catalog-loading="loading" :catalog-error="error" />
       <AdminAnalytics v-if="isAdmin && activeSection === 'visualizzazioni'" />
       <AdminUserRoles v-if="isSuperAdmin && activeSection === 'utenti'" />
-      <AdminFigureOperations v-if="isAdmin && activeSection === 'operazioni'" :figures="figures" @changed="refreshFigures" />
+      <AdminFigureOperations v-if="isAdmin && activeSection === 'operazioni'" :figures="figures"
+        @changed="refreshFigures" />
 
       <section v-if="activeSection === 'account'" id="account" class="account-panel" aria-labelledby="account-title">
         <div class="account-person">
@@ -397,7 +392,7 @@ async function signOutUser() {
 .studio-button.primary {
   border-color: transparent;
   background: var(--brand);
-  color: #f8fafc;
+  color: var(--on-accent);
   box-shadow: none;
 }
 
@@ -412,7 +407,7 @@ async function signOutUser() {
 }
 
 .studio-button.secondary:hover {
-  border-color: rgba(148, 163, 184, 0.5);
+  border-color: color-mix(in srgb, var(--studio-muted) 50%, transparent);
   background: var(--studio-hover);
 }
 
@@ -433,7 +428,7 @@ async function signOutUser() {
   font-size: 0.88rem;
 }
 
-.save-notice > span {
+.save-notice>span {
   flex: 1;
 }
 
@@ -777,5 +772,4 @@ async function signOutUser() {
     width: 100%;
   }
 }
-
 </style>

@@ -1,12 +1,13 @@
 <script setup>
-import { onBeforeUnmount, onMounted, shallowRef, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, shallowRef, useTemplateRef } from 'vue'
 import StudioIcon from './StudioIcon.vue'
 
-defineProps({
+const props = defineProps({
   items: { type: Array, required: true },
   active: { type: String, required: true },
   count: { type: Number, default: null },
 })
+const activeLabel = computed(() => props.items.find(item => item.id === props.active)?.label)
 const emit = defineEmits(['select'])
 const expanded = shallowRef(false)
 const desktop = shallowRef(false)
@@ -38,8 +39,10 @@ function close() {
       aria-controls="dashboard-sections" @click="expanded = !expanded">
       <StudioIcon :name="expanded ? 'close' : 'menu'" />
       <span>Sezioni dashboard</span>
+      <span class="navigation-current">{{ activeLabel }}</span>
     </button>
-    <p class="navigation-title">Il tuo studio</p>
+
+    <h2 class="navigation-title">Il tuo studio</h2>
     <nav v-show="expanded || desktop" id="dashboard-sections" aria-label="Navigazione dashboard">
       <button v-for="item in items" :key="item.id" type="button" :class="{ selected: active === item.id }"
         :aria-current="active === item.id ? 'page' : undefined" @click="select(item.id)">
@@ -72,6 +75,13 @@ function close() {
 
 .navigation-title {
   display: none;
+}
+
+.navigation-current {
+  margin-left: auto;
+  color: var(--studio-muted);
+  font-weight: 500;
+  text-align: right;
 }
 
 nav {
