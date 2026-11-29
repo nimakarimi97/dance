@@ -32,10 +32,12 @@ const socialLinks = [
         <a href="/privacy.html">Privacy Policy</a>
         <a href="/terms.html">Terms of Service</a>
       </nav>
-      <a class="sa-credit" href="https://www.simpleanalytics.com?utm_source=dance.nimakarimi.me&utm_content=badge" referrerpolicy="origin" target="_blank" rel="noopener noreferrer">
-        <span class="sa-credit__caption">100% privacy-first analytics</span>
-        <span class="sa-credit__byline">by Simple Analytics</span>
-      </a>
+      <p class="analytics-credit">
+        <a class="sa-credit" href="https://www.simpleanalytics.com?utm_source=dance.nimakarimi.me&utm_content=badge" referrerpolicy="origin" target="_blank" rel="noopener noreferrer">
+          <span class="sa-credit__caption">100% privacy-first analytics</span>
+          <span class="sa-credit__byline">by Simple Analytics</span>
+        </a>
+      </p>
     </div>
   </footer>
 </template>
@@ -137,6 +139,10 @@ const socialLinks = [
   display: block !important;
   cursor: pointer !important;
   line-height: 1.6 !important;
+}
+
+.analytics-credit {
+  margin: 0.25rem 0 0;
   font-size: 0.6875rem;
 }
 
