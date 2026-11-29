@@ -172,13 +172,13 @@ function confirmDelete(figure) {
               <span class="dance-symbol" :data-dance="figure.danza" aria-hidden="true">{{ figure.danza === 'salsa' ? 'S'
                 : 'B' }}</span>
               <div class="figure-label">
-                <RouterLink :to="figureLocation(figure)" class="figure-name"
-                  @click="trackFigureOpen(figure.id)">{{ figure.nome
+                <RouterLink :to="figureLocation(figure)" class="figure-name" @click="trackFigureOpen(figure.id)">{{
+                  figure.nome
                   }}</RouterLink>
                 <span class="figure-styles"><span class="mobile-dance">{{ dances[figure.danza]?.nome }} · </span>{{
                   styleNames(figure) }}</span>
                 <span class="figure-styles">{{ difficultyLabels[figure.difficulty] || 'Difficoltà non indicata'
-                  }}</span>
+                }}</span>
               </div>
             </div>
           </td>
@@ -204,8 +204,7 @@ function confirmDelete(figure) {
               :disabled="deletingId === (figure.id || figure.$id)" @click="confirmDelete(figure)">
               <StudioIcon name="trash" />
             </button>
-            <RouterLink v-else :to="figureLocation(figure)" class="row-action"
-              :aria-label="`Apri ${figure.nome}`">
+            <RouterLink v-else :to="figureLocation(figure)" class="row-action" :aria-label="`Apri ${figure.nome}`">
               <StudioIcon name="arrow" />
             </RouterLink>
           </td>

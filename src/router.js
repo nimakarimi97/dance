@@ -50,23 +50,13 @@ export const router = createRouter({
       props: route => ({ figura: route.params.figura }),
       meta: { figurePage: true, legacyFigureRoute: true, requiresAuth: contentRequiresAuth },
     },
-    {
-      path: '/figura/:slug/:figura',
-      name: 'figura-legacy',
-      component: FiguraView,
-      props: route => ({ figura: route.params.figura }),
-      meta: { figurePage: true, legacyFigureRoute: true, requiresAuth: contentRequiresAuth },
-    },
     { path: '/auth', name: 'auth', component: AuthView, meta: { feature: 'auth', guestOnly: true } },
     { path: '/auth/success', name: 'auth-success', component: AuthSuccessView, meta: { feature: 'auth' } },
     { path: '/auth/failure', name: 'auth-failure', component: AuthFailureView, meta: { feature: 'auth' } },
     {
       path: '/dashboard',
       name: 'dashboard',
-      redirect: () => ({
-        name: 'dashboard-section',
-        params: { section: !isAdmin.value && isFeatureEnabled('practice') ? 'pratica' : 'panoramica' },
-      }),
+      component: DashboardView,
       meta: { feature: 'dashboard', requiresAuth: true },
     },
     {
@@ -92,6 +82,23 @@ router.beforeEach(async to => {
 
   if (requiresAuth && !isLoggedIn.value) {
     return { name: 'auth', query: { redirect: to.fullPath } }
+  }
+  if (to.name === 'dashboard') {
+    const defaultSection = !isAdmin.value && isFeatureEnabled('practice') ? 'pratica' : 'panoramica'
+    const legacySection = to.query.sezione
+    const section = [
+      'panoramica',
+      'pratica',
+      'operazioni',
+      'catalogo',
+      'visualizzazioni',
+      'utenti',
+      'account',
+    ].includes(legacySection)
+      ? legacySection
+      : defaultSection
+
+    return { name: 'dashboard-section', params: { section } }
   }
   if (to.name === 'dashboard-section') {
     if (to.params.section === 'visualizzazioni' && !isAdmin.value) {
