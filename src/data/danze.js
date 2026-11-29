@@ -4,6 +4,7 @@ import { onMounted, shallowRef, watch } from 'vue'
 import { currentUser, isLoggedIn } from '../lib/auth.js'
 import { listFigures } from '../lib/figures.js'
 import { isFeatureEnabled } from '../config/features.js'
+import { figureSlug, legacyFigureSlug } from '../lib/route-locations.js'
 
 const danceData = [salsa, bachata]
 
@@ -55,4 +56,12 @@ export function getFiguresForDance(danceId) {
 
 export function findFigure(id) {
   return figures.value.find(figure => figure.id === id) ?? null
+}
+
+export function findFigureByRouteValue(value, danceId = '') {
+  return figures.value.find(figure =>
+    danceId
+      ? figure.danza === danceId && (figure.id === value || figureSlug(figure) === value)
+      : figure.id === value || figureSlug(figure) === value || legacyFigureSlug(figure) === value,
+  ) ?? null
 }

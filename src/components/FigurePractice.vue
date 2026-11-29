@@ -161,7 +161,9 @@ onBeforeRouteUpdate(canLeave)
       <button type="button" class="btn" :disabled="!selectedList || busy || !isOnline" @click="addToList">
         <StudioIcon name="plus" />Aggiungi alla lista
       </button>
-      <RouterLink class="btn" to="/dashboard?sezione=pratica">Gestisci le mie liste</RouterLink>
+      <RouterLink class="btn" :to="{ name: 'dashboard-section', params: { section: 'pratica' } }">
+        Gestisci le mie liste
+      </RouterLink>
     </div>
     <div v-if="offlineEnabled" class="offline-controls">
       <h3>Dettagli offline</h3>

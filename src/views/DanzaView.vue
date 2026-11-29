@@ -9,6 +9,7 @@ import { recordAnalyticsEvent } from '../lib/figures.js'
 import { canAnimate } from '../lib/motion.js'
 import { difficultyLabels, filterCatalog } from '../lib/catalog.js'
 import StudioIcon from '../components/StudioIcon.vue'
+import { figureLocation } from '../lib/route-locations.js'
 
 const props = defineProps({ danza: { type: String, required: true } })
 const route = useRoute()
@@ -196,7 +197,7 @@ onBeforeUnmount(() => {
 
       <ul v-if="!loading && !error && filteredFigures.length" class="grid">
         <li v-for="figure in filteredFigures" :key="figure.id">
-          <RouterLink :to="{ name: 'figura', params: { figura: figure.id } }" class="figura-card"
+          <RouterLink :to="figureLocation(figure)" class="figura-card"
             @click="trackFigureClick(figure.id)">
             <span class="figura-nome">{{ figure.nome }}</span>
             <span class="tag">{{ difficultyLabels[figure.difficulty] || 'Difficoltà non indicata' }}</span>

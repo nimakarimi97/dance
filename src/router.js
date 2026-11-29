@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { ensureAuth, refreshUser, isLoggedIn } from './lib/auth.js'
+import { ensureAuth, refreshUser, isLoggedIn, isAdmin, isSuperAdmin } from './lib/auth.js'
 import { isFeatureEnabled } from './config/features.js'
 import AuthFailureView from './views/AuthFailureView.vue'
 import AuthSuccessView from './views/AuthSuccessView.vue'
@@ -17,12 +17,65 @@ export const router = createRouter({
   routes: [
     { path: '/', name: 'home', component: HomeView },
     { path: '/offline', name: 'offline', component: OfflineView, meta: { feature: 'offline' } },
-    { path: '/danza/:danza', name: 'danza', component: DanzaView, props: true, meta: { requiresAuth: contentRequiresAuth } },
-    { path: '/figura/:figura', name: 'figura', component: FiguraView, props: true, meta: { requiresAuth: contentRequiresAuth } },
+    {
+      path: '/:danza(salsa|bachata)',
+      name: 'danza',
+      component: DanzaView,
+      props: true,
+      meta: { requiresAuth: contentRequiresAuth },
+    },
+    {
+      path: '/:danza(salsa|bachata)/:figura',
+      name: 'figura',
+      component: FiguraView,
+      props: route => ({ danza: route.params.danza, figura: route.params.figura }),
+      meta: { figurePage: true, requiresAuth: contentRequiresAuth },
+    },
+    {
+      path: '/danza/:danza',
+      name: 'danza-legacy',
+      redirect: to => ({ name: 'danza', params: { danza: to.params.danza } }),
+    },
+    {
+      path: '/figura/:figura',
+      name: 'figura-legacy-short',
+      component: FiguraView,
+      props: route => ({ figura: route.params.figura }),
+      meta: { figurePage: true, legacyFigureRoute: true, requiresAuth: contentRequiresAuth },
+    },
+    {
+      path: '/figura/:slug/:figura',
+      name: 'figura-legacy',
+      component: FiguraView,
+      props: route => ({ figura: route.params.figura }),
+      meta: { figurePage: true, legacyFigureRoute: true, requiresAuth: contentRequiresAuth },
+    },
+    {
+      path: '/figura/:slug/:figura',
+      name: 'figura-legacy',
+      component: FiguraView,
+      props: route => ({ figura: route.params.figura }),
+      meta: { figurePage: true, legacyFigureRoute: true, requiresAuth: contentRequiresAuth },
+    },
     { path: '/auth', name: 'auth', component: AuthView, meta: { feature: 'auth', guestOnly: true } },
     { path: '/auth/success', name: 'auth-success', component: AuthSuccessView, meta: { feature: 'auth' } },
     { path: '/auth/failure', name: 'auth-failure', component: AuthFailureView, meta: { feature: 'auth' } },
-    { path: '/dashboard', name: 'dashboard', component: DashboardView, meta: { feature: 'dashboard', requiresAuth: true } },
+    {
+      path: '/dashboard',
+      name: 'dashboard',
+      redirect: () => ({
+        name: 'dashboard-section',
+        params: { section: !isAdmin.value && isFeatureEnabled('practice') ? 'pratica' : 'panoramica' },
+      }),
+      meta: { feature: 'dashboard', requiresAuth: true },
+    },
+    {
+      path: '/dashboard/:section(panoramica|pratica|operazioni|catalogo|visualizzazioni|utenti|account)',
+      name: 'dashboard-section',
+      component: DashboardView,
+      props: true,
+      meta: { feature: 'dashboard', requiresAuth: true },
+    },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
   scrollBehavior: () => ({ top: 0 }),
@@ -39,6 +92,14 @@ router.beforeEach(async to => {
 
   if (requiresAuth && !isLoggedIn.value) {
     return { name: 'auth', query: { redirect: to.fullPath } }
+  }
+  if (to.name === 'dashboard-section') {
+    if (to.params.section === 'visualizzazioni' && !isAdmin.value) {
+      return { name: 'dashboard-section', params: { section: 'panoramica' } }
+    }
+    if (to.params.section === 'utenti' && !isSuperAdmin.value) {
+      return { name: 'dashboard-section', params: { section: 'panoramica' } }
+    }
   }
   if (guestOnly && isLoggedIn.value) return { name: 'dashboard' }
   return true

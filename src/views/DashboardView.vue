@@ -2,11 +2,12 @@
 import { computed, defineAsyncComponent, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 import { onBeforeRouteUpdate, RouterLink, useRoute, useRouter } from 'vue-router'
 import { currentUser, isAdmin, isSuperAdmin, signOut } from '../lib/auth.js'
-import { figures, refreshFigures, useFigureCatalog } from '../data/danze.js'
+import { figures, findFigure, refreshFigures, useFigureCatalog } from '../data/danze.js'
 import { ANALYTICS_EVENTS } from '../lib/analytics.js'
 import { recordAnalyticsEvent } from '../lib/figures.js'
 import { deleteAdminFigure } from '../lib/admin-api.js'
 import { isFeatureEnabled } from '../config/features.js'
+import { figureLocation } from '../lib/route-locations.js'
 import DashboardCatalog from '../components/DashboardCatalog.vue'
 import AdminUserRoles from '../components/AdminUserRoles.vue'
 import FigureEditor from '../components/FigureEditor.vue'
@@ -25,6 +26,7 @@ const signOutError = shallowRef('')
 const editing = shallowRef(false)
 const selectedFigure = shallowRef(null)
 const savedId = shallowRef('')
+const savedFigure = computed(() => findFigure(savedId.value) ?? selectedFigure.value)
 const deletingFigureId = shallowRef('')
 const deleteError = shallowRef('')
 const deleteMessage = shallowRef('')
@@ -111,17 +113,22 @@ const joinedDate = computed(() => {
 
 async function showSection(id) {
   if (id === activeSection.value) return
-  await router.replace({ query: { ...route.query, sezione: id } })
+  await router.push({ name: 'dashboard-section', params: { section: id } })
 }
 
 onBeforeRouteUpdate((to) => {
-  if (to.query.sezione !== route.query.sezione && activeSection.value === 'pratica') {
+  if (to.params.section !== route.params.section && activeSection.value === 'pratica') {
     return personalPractice.value?.canLeave() !== false
   }
 })
-watch(() => route.query.sezione, async (section) => {
+
+watch(() => route.params.section, async (section) => {
   const id = section === 'account' || sectionItems.value.some(item => item.id === section)
     ? section : defaultSection()
+  if (id !== section) {
+    await router.replace({ name: 'dashboard-section', params: { section: id } })
+    return
+  }
   if (id === activeSection.value) return
   if (currentUser.value?.$id) {
     recordAnalyticsEvent({
@@ -220,10 +227,11 @@ async function signOutUser() {
         </div>
       </header>
 
-      <div v-if="savedId" class="save-notice">
-        <StudioIcon name="check" /><span role="status">Figura salvata.</span>
-        <RouterLink :to="{ name: 'figura', params: { figura: savedId } }">Apri la figura</RouterLink>
-        <button type="button" aria-label="Chiudi conferma" @click="savedId = ''">
+      <div v-if="savedId" class="save-notice" role="status">
+        <StudioIcon name="check" /><span>Figura salvata.
+          <RouterLink v-if="savedFigure" :to="figureLocation(savedFigure)">Apri la figura</RouterLink>
+          <RouterLink v-else :to="{ name: 'figura-legacy-short', params: { figura: savedId } }">Apri la figura</RouterLink>
+        </span><button type="button" aria-label="Chiudi conferma" @click="savedId = ''">
           <StudioIcon name="close" />
         </button>
       </div>

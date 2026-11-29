@@ -1,23 +1,29 @@
 <script setup>
 import { gsap } from 'gsap'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
-import { findDance, findFigure, getFiguresForDance, useFigureCatalog } from '../data/danze.js'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { findDance, findFigureByRouteValue, getFiguresForDance, useFigureCatalog } from '../data/danze.js'
 import { currentUser } from '../lib/auth.js'
 import { isFeatureEnabled } from '../config/features.js'
 import { recordFigureView } from '../lib/figures.js'
 import { isOnline } from '../lib/online.js'
 import { canAnimate } from '../lib/motion.js'
+import { figureLocation } from '../lib/route-locations.js'
 import ProtectedMedia from '../components/ProtectedMedia.vue'
 import FigurePractice from '../components/FigurePractice.vue'
 import VideoPlayer from '../components/VideoPlayer.vue'
 
 const practiceEnabled = isFeatureEnabled('practice')
 
-const props = defineProps({ figura: { type: String, required: true } })
+const props = defineProps({
+  danza: { type: String, default: '' },
+  figura: { type: String, required: true },
+})
+const route = useRoute()
+const router = useRouter()
 const { loading, error, retry } = useFigureCatalog()
 
-const currentFigure = computed(() => findFigure(props.figura))
+const currentFigure = computed(() => findFigureByRouteValue(props.figura, props.danza))
 const dance = computed(() => (currentFigure.value ? findDance(currentFigure.value.danza) : null))
 const figureStyles = computed(() =>
   currentFigure.value && dance.value
@@ -28,12 +34,20 @@ const figureStyles = computed(() =>
 )
 
 const otherFigures = computed(() => (currentFigure.value ? getFiguresForDance(currentFigure.value.danza) : []))
-const currentIndex = computed(() => otherFigures.value.findIndex((figure) => figure.id === props.figura))
+const currentIndex = computed(() => otherFigures.value.findIndex(figure => figure.id === currentFigure.value?.id))
 const previousFigure = computed(() => (currentIndex.value > 0 ? otherFigures.value[currentIndex.value - 1] : null))
 const nextFigure = computed(() =>
   currentIndex.value >= 0 && currentIndex.value < otherFigures.value.length - 1
     ? otherFigures.value[currentIndex.value + 1]
     : null,
+)
+
+watch(
+  [currentFigure, () => route.meta.legacyFigureRoute],
+  ([figure, isLegacyRoute]) => {
+    if (figure && isLegacyRoute) router.replace(figureLocation(figure))
+  },
+  { immediate: true },
 )
 
 const videoId = computed(() => currentFigure.value?.youtubeId ?? null)
@@ -145,13 +159,13 @@ onBeforeUnmount(() => animationContext?.revert())
         :title="currentFigure.nome" />
       <FigurePractice v-if="currentUser && practiceEnabled" :key="currentFigure.id" :figure="currentFigure" />
       <nav class="pager" aria-label="Figure precedenti e successive">
-        <RouterLink v-if="previousFigure" :to="{ name: 'figura', params: { figura: previousFigure.id } }"
+        <RouterLink v-if="previousFigure" :to="figureLocation(previousFigure)"
           class="pager-link">
           <span class="pager-hint">Precedente</span>
           <span class="pager-name">{{ previousFigure.nome }}</span>
         </RouterLink>
         <span v-else />
-        <RouterLink v-if="nextFigure" :to="{ name: 'figura', params: { figura: nextFigure.id } }"
+        <RouterLink v-if="nextFigure" :to="figureLocation(nextFigure)"
           class="pager-link next">
           <span class="pager-hint">Prossima</span>
           <span class="pager-name">{{ nextFigure.nome }}</span>

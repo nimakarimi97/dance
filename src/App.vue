@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { authError, currentUser, ensureAuth, isLoggedIn } from './lib/auth.js'
 import { isFeatureEnabled } from './config/features.js'
-import { dances, findDance, findFigure } from './data/danze.js'
+import { dances, findDance, findFigureByRouteValue } from './data/danze.js'
 import { isOnline } from './lib/online.js'
 import { ANALYTICS_EVENTS } from './lib/analytics.js'
 import { recordAnalyticsEvent } from './lib/figures.js'
@@ -13,6 +13,7 @@ import Footer from './components/Footer.vue'
 import { initializeTheme, isDarkMode, themeError } from './lib/theme.js'
 
 const route = useRoute()
+const isDashboardRoute = computed(() => route.name === 'dashboard' || route.name === 'dashboard-section')
 const authEnabled = isFeatureEnabled('auth')
 const offlineEnabled = isFeatureEnabled('offline')
 const themeEnabled = isFeatureEnabled('theme')
@@ -34,21 +35,29 @@ onBeforeUnmount(() => themeController.dispose())
 // The figure page belongs to its dance, so the matching tab stays highlighted.
 const activeDance = computed(() => {
   if (route.name === 'danza') return route.params.danza
-  if (route.name === 'figura') return findFigure(route.params.figura)?.danza ?? ''
+  if (route.meta.figurePage) {
+    return findFigureByRouteValue(route.params.figura, route.params.danza)?.danza ?? ''
+  }
   return ''
 })
 
 const pageTitle = computed(() => {
   if (route.name === 'danza') return findDance(route.params.danza)?.nome
-  if (route.name === 'figura') return findFigure(route.params.figura)?.nome
+  if (route.meta.figurePage) {
+    return findFigureByRouteValue(route.params.figura, route.params.danza)?.nome
+  }
   if (route.name === 'auth') return 'Accedi'
-  if (route.name === 'dashboard') return 'Dashboard'
+  if (isDashboardRoute.value) return 'Dashboard'
   return ''
 })
 
 const analyticsPageKey = computed(() => {
   if (route.name === 'danza') return `danza:${route.params.danza}`
-  if (route.name === 'figura') return `figura:${route.params.figura}`
+  if (route.meta.figurePage) {
+    const figure = findFigureByRouteValue(route.params.figura, route.params.danza)
+    return `figura:${figure?.id ?? route.params.figura}`
+  }
+  if (route.name === 'dashboard-section') return `dashboard:${route.params.section}`
   return route.name ? String(route.name) : ''
 })
 
@@ -91,7 +100,7 @@ function trackNavigation(target) {
 </script>
 
 <template>
-  <div class="app" :class="{ 'app--dashboard': route.name === 'dashboard' }">
+  <div class="app" :class="{ 'app--dashboard': isDashboardRoute }">
     <a href="#/" class="skip" @click.prevent="focusMain">Vai al contenuto</a>
 
     <header class="topbar">
@@ -102,8 +111,8 @@ function trackNavigation(target) {
       <div class="header-actions">
         <ThemeSwitch v-if="themeEnabled" :model-value="isDarkMode" @update:model-value="themeController.setDarkMode" />
         <RouterLink v-if="authEnabled" class="user-link"
-          :class="{ 'user-link--on': route.name === 'dashboard' && route.query.sezione === 'account' }"
-          :to="isLoggedIn ? { name: 'dashboard', query: { sezione: 'account' } } : { name: 'auth' }"
+          :class="{ 'user-link--on': route.name === 'dashboard-section' && route.params.section === 'account' }"
+          :to="isLoggedIn ? { name: 'dashboard-section', params: { section: 'account' } } : { name: 'auth' }"
           :aria-label="isLoggedIn ? 'Il mio account' : 'Accedi'"
           @click="trackNavigation(isLoggedIn ? 'account' : 'auth')">
           <StudioIcon name="user" />
@@ -126,9 +135,9 @@ function trackNavigation(target) {
           <span>{{ dance.nome }}</span>
         </RouterLink>
         <RouterLink v-if="authEnabled" :to="isLoggedIn ? { name: 'dashboard' } : { name: 'auth' }" class="tab"
-          :class="{ 'tab--dashboard': isLoggedIn, 'tab-on': route.name === 'auth' || route.name === 'dashboard' }"
+          :class="{ 'tab--dashboard': isLoggedIn, 'tab-on': route.name === 'auth' || isDashboardRoute }"
           @click="trackNavigation(isLoggedIn ? 'dashboard' : 'auth')"
-          :aria-current="route.name === 'auth' || route.name === 'dashboard' ? 'page' : undefined">
+          :aria-current="route.name === 'auth' || isDashboardRoute ? 'page' : undefined">
           <StudioIcon :name="isLoggedIn ? 'grid' : 'user'" />
           <span>{{ isLoggedIn ? 'Dashboard' : 'Accedi' }}</span>
         </RouterLink>

@@ -82,7 +82,8 @@ function clear() {
       credenziali.</p>
     <p>Le copie possono essere obsolete. L’accesso offline non verifica la sessione o i permessi sul server; proteggi il
       dispositivo. Esci dall’account online per rimuoverle, oppure eliminale qui.</p>
-    <RouterLink class="btn" :to="currentUser ? '/dashboard?sezione=pratica' : '/auth'">
+    <RouterLink class="btn"
+      :to="currentUser ? { name: 'dashboard-section', params: { section: 'pratica' } } : '/auth'">
       {{ currentUser ? 'Torna alla mia pratica' : 'Accedi online' }}</RouterLink>
     <p v-if="error" role="alert">{{ error }}</p>
     <p v-if="message" role="status">{{ message }}</p>

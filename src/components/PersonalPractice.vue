@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 import { practiceRequest } from '../lib/practice-api.js'
 import { isOnline } from '../lib/online.js'
 import { isFeatureEnabled } from '../config/features.js'
+import { figureLocation } from '../lib/route-locations.js'
 import PracticeListEditor from './PracticeListEditor.vue'
 import StudioIcon from './StudioIcon.vue'
 
@@ -129,7 +130,7 @@ async function remove(list) {
         salvate.</p>
       <ul v-else class="personal-entries">
         <li v-for="entry in visible" :key="entry.id">
-          <RouterLink v-if="entry.figure" :to="{ name: 'figura', params: { figura: entry.id } }">{{ entry.figure.nome }}
+          <RouterLink v-if="entry.figure" :to="figureLocation(entry.figure)">{{ entry.figure.nome }}
           </RouterLink>
           <span v-else>Figura eliminata o non disponibile ({{ entry.id }})</span>
           <span v-if="entry.progress">{{ progressLabels[entry.progress] }}</span>

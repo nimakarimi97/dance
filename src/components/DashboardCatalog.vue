@@ -5,6 +5,7 @@ import { dances } from '../data/danze.js'
 import { difficultyLabels, filterCatalog } from '../lib/catalog.js'
 import { ANALYTICS_EVENTS } from '../lib/analytics.js'
 import { recordAnalyticsEvent } from '../lib/figures.js'
+import { figureLocation } from '../lib/route-locations.js'
 import StudioIcon from './StudioIcon.vue'
 
 const props = defineProps({
@@ -171,7 +172,7 @@ function confirmDelete(figure) {
               <span class="dance-symbol" :data-dance="figure.danza" aria-hidden="true">{{ figure.danza === 'salsa' ? 'S'
                 : 'B' }}</span>
               <div class="figure-label">
-                <RouterLink :to="{ name: 'figura', params: { figura: figure.id } }" class="figure-name"
+                <RouterLink :to="figureLocation(figure)" class="figure-name"
                   @click="trackFigureOpen(figure.id)">{{ figure.nome
                   }}</RouterLink>
                 <span class="figure-styles"><span class="mobile-dance">{{ dances[figure.danza]?.nome }} · </span>{{
@@ -203,7 +204,7 @@ function confirmDelete(figure) {
               :disabled="deletingId === (figure.id || figure.$id)" @click="confirmDelete(figure)">
               <StudioIcon name="trash" />
             </button>
-            <RouterLink v-else :to="{ name: 'figura', params: { figura: figure.id } }" class="row-action"
+            <RouterLink v-else :to="figureLocation(figure)" class="row-action"
               :aria-label="`Apri ${figure.nome}`">
               <StudioIcon name="arrow" />
             </RouterLink>
