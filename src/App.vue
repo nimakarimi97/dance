@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { authError, currentUser, ensureAuth, isLoggedIn } from './lib/auth.js'
 import { isFeatureEnabled } from './config/features.js'
-import { dances, findDance, findFigure } from './data/danze.js'
+import { dances, findDance, findFigureByRouteValue } from './data/danze.js'
 import { isOnline } from './lib/online.js'
 import { canAnimate } from './lib/motion.js'
 import { ANALYTICS_EVENTS } from './lib/analytics.js'
@@ -12,6 +12,7 @@ import { recordAnalyticsEvent } from './lib/figures.js'
 import Footer from './components/Footer.vue'
 
 const route = useRoute()
+const isDashboardRoute = computed(() => route.name === 'dashboard' || route.name === 'dashboard-section')
 const authEnabled = isFeatureEnabled('auth')
 const danceIcons = {
   salsa: '/dance-icons/salsa-couple.svg',
@@ -46,21 +47,29 @@ onBeforeUnmount(() => blobContext?.revert())
 // The figure page belongs to its dance, so the matching tab stays highlighted.
 const activeDance = computed(() => {
   if (route.name === 'danza') return route.params.danza
-  if (route.name === 'figura') return findFigure(route.params.figura)?.danza ?? ''
+  if (route.meta.figurePage) {
+    return findFigureByRouteValue(route.params.figura, route.params.danza)?.danza ?? ''
+  }
   return ''
 })
 
 const pageTitle = computed(() => {
   if (route.name === 'danza') return findDance(route.params.danza)?.nome
-  if (route.name === 'figura') return findFigure(route.params.figura)?.nome
+  if (route.meta.figurePage) {
+    return findFigureByRouteValue(route.params.figura, route.params.danza)?.nome
+  }
   if (route.name === 'auth') return 'Accedi'
-  if (route.name === 'dashboard') return 'Area personale'
+  if (isDashboardRoute.value) return 'Area personale'
   return ''
 })
 
 const analyticsPageKey = computed(() => {
   if (route.name === 'danza') return `danza:${route.params.danza}`
-  if (route.name === 'figura') return `figura:${route.params.figura}`
+  if (route.meta.figurePage) {
+    const figure = findFigureByRouteValue(route.params.figura, route.params.danza)
+    return `figura:${figure?.id ?? route.params.figura}`
+  }
+  if (route.name === 'dashboard-section') return `dashboard:${route.params.section}`
   return route.name ? String(route.name) : ''
 })
 
@@ -103,7 +112,7 @@ function trackNavigation(target) {
 </script>
 
 <template>
-  <div class="app" :class="{ 'app--dashboard': route.name === 'dashboard' }">
+  <div class="app" :class="{ 'app--dashboard': isDashboardRoute }">
     <div ref="blobs" class="blobs" aria-hidden="true">
       <span class="blob blob-rose" />
       <span class="blob blob-indigo" />
@@ -153,9 +162,9 @@ function trackNavigation(target) {
         <span>{{ dance.nome }}</span>
       </RouterLink>
       <RouterLink v-if="authEnabled" :to="isLoggedIn ? { name: 'dashboard' } : { name: 'auth' }" class="tab"
-        :class="{ 'tab-on': route.name === 'auth' || route.name === 'dashboard' }"
+        :class="{ 'tab-on': route.name === 'auth' || isDashboardRoute }"
         @click="trackNavigation(isLoggedIn ? 'dashboard' : 'auth')"
-        :aria-current="route.name === 'auth' || route.name === 'dashboard' ? 'page' : undefined">
+        :aria-current="route.name === 'auth' || isDashboardRoute ? 'page' : undefined">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm-8 8a8 8 0 0 1 16 0z" />
         </svg>

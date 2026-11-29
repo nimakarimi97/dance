@@ -2,9 +2,10 @@
 import { computed, defineAsyncComponent, nextTick, shallowRef, useTemplateRef } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { currentUser, isAdmin, isSuperAdmin, signOut } from '../lib/auth.js'
-import { dances, figures, refreshFigures, useFigureCatalog } from '../data/danze.js'
+import { dances, figures, findFigure, refreshFigures, useFigureCatalog } from '../data/danze.js'
 import { ANALYTICS_EVENTS } from '../lib/analytics.js'
 import { recordAnalyticsEvent } from '../lib/figures.js'
+import { figureLocation } from '../lib/route-locations.js'
 import DashboardCatalog from '../components/DashboardCatalog.vue'
 import AdminUserRoles from '../components/AdminUserRoles.vue'
 import FigureEditor from '../components/FigureEditor.vue'
@@ -13,16 +14,18 @@ import StudioIcon from '../components/StudioIcon.vue'
 const AdminAnalytics = defineAsyncComponent(() => import('../components/AdminAnalytics.vue'))
 const AdminAnalyticsSnapshot = defineAsyncComponent(() => import('../components/AdminAnalyticsSnapshot.vue'))
 const router = useRouter()
+const props = defineProps({ section: { type: String, required: true } })
 const { loading, error, retry } = useFigureCatalog()
 const isSigningOut = shallowRef(false)
 const signOutError = shallowRef('')
 const editing = shallowRef(false)
 const selectedFigure = shallowRef(null)
 const savedId = shallowRef('')
+const savedFigure = computed(() => findFigure(savedId.value) ?? selectedFigure.value)
 const videoFilter = shallowRef('all')
 const sectionHeading = useTemplateRef('section-heading')
 const sectionMenuToggle = useTemplateRef('section-menu-toggle')
-const activeSection = shallowRef('panoramica')
+const activeSection = computed(() => props.section)
 const sectionMenuOpen = shallowRef(false)
 const sectionTitles = {
   panoramica: 'Panoramica',
@@ -91,14 +94,16 @@ const joinedDate = computed(() => {
 
 async function showSection(id) {
   sectionMenuOpen.value = false
-  if (activeSection.value !== id && currentUser.value?.$id) {
-    recordAnalyticsEvent({
-      eventType: ANALYTICS_EVENTS.DASHBOARD_NAV_CLICK,
-      eventTarget: id,
-      userId: currentUser.value.$id,
-    })
+  if (activeSection.value !== id) {
+    if (currentUser.value?.$id) {
+      recordAnalyticsEvent({
+        eventType: ANALYTICS_EVENTS.DASHBOARD_NAV_CLICK,
+        eventTarget: id,
+        userId: currentUser.value.$id,
+      })
+    }
+    await router.push({ name: 'dashboard-section', params: { section: id } })
   }
-  activeSection.value = id
   await nextTick()
   window.scrollTo({ top: 0 })
   sectionHeading.value?.focus({ preventScroll: true })
@@ -239,7 +244,8 @@ async function signOutUser() {
 
       <div v-if="savedId" class="save-notice" role="status">
         <StudioIcon name="check" /><span>Figura salvata.
-          <RouterLink :to="{ name: 'figura', params: { figura: savedId } }">Apri la figura</RouterLink>
+          <RouterLink v-if="savedFigure" :to="figureLocation(savedFigure)">Apri la figura</RouterLink>
+          <RouterLink v-else :to="{ name: 'figura-legacy-short', params: { figura: savedId } }">Apri la figura</RouterLink>
         </span><button type="button" aria-label="Chiudi conferma" @click="savedId = ''">
           <StudioIcon name="close" />
         </button>
