@@ -32,10 +32,10 @@ const socialLinks = [
         <a href="/privacy.html">Privacy Policy</a>
         <a href="/terms.html">Terms of Service</a>
       </nav>
-      <p class="analytics-credit">
-        Analytics by
-        <a href="https://www.simpleanalytics.com?utm_source=dance.nimakarimi.me&utm_content=badge" referrerpolicy="origin" target="_blank" rel="noopener noreferrer">Simple Analytics</a>
-      </p>
+      <a class="sa-credit" href="https://www.simpleanalytics.com?utm_source=dance.nimakarimi.me&utm_content=badge" referrerpolicy="origin" target="_blank" rel="noopener noreferrer">
+        <span class="sa-credit__caption">100% privacy-first analytics</span>
+        <span class="sa-credit__byline">by Simple Analytics</span>
+      </a>
     </div>
   </footer>
 </template>
@@ -129,16 +129,28 @@ const socialLinks = [
   color: var(--brand-text);
 }
 
-.analytics-credit {
-  margin: 0.25rem 0 0;
+.sa-credit,
+.sa-credit:visited,
+.sa-credit:hover,
+.sa-credit:active {
+  all: unset !important;
+  display: block !important;
+  cursor: pointer !important;
+  line-height: 1.6 !important;
   font-size: 0.6875rem;
 }
 
-.analytics-credit a {
-  display: inline;
-  min-height: 0;
-  padding: 0;
-  color: inherit;
+.sa-credit:focus-visible {
+  outline: 2px solid currentColor !important;
+  outline-offset: 4px !important;
+}
+
+.sa-credit > span {
+  all: unset !important;
+}
+
+.sa-credit > .sa-credit__byline {
+  white-space: nowrap !important;
 }
 
 .copyright {
