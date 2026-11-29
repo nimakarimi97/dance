@@ -126,6 +126,13 @@ function trackDanceClick(danceId) {
         </span>
       </RouterLink>
     </nav>
+
+    <p class="analytics-credit">
+      <a class="sa-credit" href="https://www.simpleanalytics.com?utm_source=dance.nimakarimi.me&utm_content=badge" referrerpolicy="origin" target="_blank" rel="noopener noreferrer">
+        <span class="sa-credit__caption">100% privacy-first analytics</span>
+        <span class="sa-credit__byline">by Simple Analytics</span>
+      </a>
+    </p>
   </main>
 </template>
 
@@ -175,6 +182,35 @@ function trackDanceClick(danceId) {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   gap: 1rem;
+}
+
+.analytics-credit {
+  margin: 1.5rem 0 0;
+  text-align: center;
+  font-size: 0.6875rem;
+}
+
+.sa-credit,
+.sa-credit:visited,
+.sa-credit:hover,
+.sa-credit:active {
+  all: unset !important;
+  display: block !important;
+  cursor: pointer !important;
+  line-height: 1.6 !important;
+}
+
+.sa-credit:focus-visible {
+  outline: 2px solid currentColor !important;
+  outline-offset: 4px !important;
+}
+
+.sa-credit > span {
+  all: unset !important;
+}
+
+.sa-credit > .sa-credit__byline {
+  white-space: nowrap !important;
 }
 
 .dance-card {
