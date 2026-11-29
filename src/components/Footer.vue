@@ -28,7 +28,7 @@ const socialLinks = [
       <p class="footer-contact">Per richieste e domande, scrivi a
         <a href="mailto:dance@nimakarimi.me">dance@nimakarimi.me</a>
       </p>
-      <nav class="legal-links" aria-label="Legal">
+      <nav class="legal-links" aria-label="Legal information">
         <a href="/privacy.html">Privacy Policy</a>
         <a href="/terms.html">Terms of Service</a>
       </nav>
@@ -108,13 +108,21 @@ const socialLinks = [
 .legal-links {
   display: flex;
   justify-content: flex-start;
-  gap: 0.75rem;
-  margin-top: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
 }
 
 .legal-links a {
   padding-inline: 0;
   font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.legal-links a:hover {
+  color: var(--brand-text);
 }
 
 .copyright {
