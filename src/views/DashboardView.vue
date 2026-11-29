@@ -20,9 +20,10 @@ const editing = shallowRef(false)
 const selectedFigure = shallowRef(null)
 const savedId = shallowRef('')
 const videoFilter = shallowRef('all')
-const createButton = useTemplateRef('create-button')
 const sectionHeading = useTemplateRef('section-heading')
+const sectionMenuToggle = useTemplateRef('section-menu-toggle')
 const activeSection = shallowRef('panoramica')
+const sectionMenuOpen = shallowRef(false)
 const sectionTitles = {
   panoramica: 'Panoramica',
   catalogo: 'Catalogo figure',
@@ -51,6 +52,9 @@ const sectionItems = computed(() => {
   items.push({ id: 'account', label: 'Account', icon: 'shield' })
   return items
 })
+const activeSectionLabel = computed(
+  () => sectionItems.value.find((item) => item.id === activeSection.value)?.label || 'Sezioni',
+)
 let editorTrigger = null
 
 const firstName = computed(() => currentUser.value?.name?.trim().split(/\s+/)[0] || 'in pista')
@@ -82,6 +86,7 @@ const joinedDate = computed(() => {
 })
 
 async function showSection(id) {
+  sectionMenuOpen.value = false
   if (activeSection.value !== id && currentUser.value?.$id) {
     recordAnalyticsEvent({
       eventType: ANALYTICS_EVENTS.DASHBOARD_NAV_CLICK,
@@ -95,6 +100,11 @@ async function showSection(id) {
   sectionHeading.value?.focus({ preventScroll: true })
 }
 
+function closeSectionMenu(restoreFocus = false) {
+  sectionMenuOpen.value = false
+  if (restoreFocus) sectionMenuToggle.value?.focus()
+}
+
 function openEditor(figure = null) {
   if (!isAdmin.value) return
   editorTrigger = document.activeElement
@@ -106,7 +116,7 @@ function openEditor(figure = null) {
 async function closeEditor() {
   editing.value = false
   await nextTick()
-  const target = editorTrigger?.isConnected ? editorTrigger : createButton.value
+  const target = editorTrigger?.isConnected ? editorTrigger : sectionHeading.value
   target?.focus({ preventScroll: true })
 }
 
@@ -187,29 +197,40 @@ async function signOutUser() {
           <h1 ref="section-heading" tabindex="-1">{{ sectionTitle }}</h1>
           <p class="header-description">{{ sectionDescription }}</p>
         </div>
-        <button v-if="isAdmin" ref="create-button" type="button" class="studio-button primary" @click="openEditor()">
-          <StudioIcon name="plus" /> Nuova figura
-        </button>
-        <RouterLink v-else :to="{ name: 'danza', params: { danza: 'salsa' } }" class="studio-button primary">Esplora le
-          figure
-          <StudioIcon name="arrow" />
-        </RouterLink>
       </header>
 
-      <nav class="section-tabs" aria-label="Sezioni dashboard">
+      <nav
+        class="section-tabs"
+        aria-label="Sezioni dashboard"
+        @keydown.esc.prevent="closeSectionMenu(true)"
+      >
         <button
-          v-for="item in sectionItems"
-          :key="item.id"
+          ref="section-menu-toggle"
           type="button"
-          :class="{ active: activeSection === item.id }"
-          :aria-pressed="activeSection === item.id"
-          :aria-current="activeSection === item.id ? 'page' : undefined"
-          @click="showSection(item.id)"
+          class="section-menu-toggle"
+          :aria-expanded="sectionMenuOpen"
+          aria-controls="section-tab-list"
+          :aria-label="`${sectionMenuOpen ? 'Chiudi' : 'Apri'} menu sezioni`"
+          @click="sectionMenuOpen = !sectionMenuOpen"
         >
-          <StudioIcon :name="item.icon" />
-          <span>{{ item.label }}</span>
-          <span v-if="item.id === 'catalogo' && !loading && !error" class="tab-badge">{{ figures.length }}</span>
+          <span class="section-menu-label"><StudioIcon :name="sectionMenuOpen ? 'close' : 'menu'" /> Sezioni</span>
+          <span class="section-menu-current">{{ activeSectionLabel }}</span>
         </button>
+        <div id="section-tab-list" class="section-tab-list" :class="{ open: sectionMenuOpen }">
+          <button
+            v-for="item in sectionItems"
+            :key="item.id"
+            type="button"
+            :class="{ active: activeSection === item.id }"
+            :aria-pressed="activeSection === item.id"
+            :aria-current="activeSection === item.id ? 'page' : undefined"
+            @click="showSection(item.id)"
+          >
+            <StudioIcon :name="item.icon" />
+            <span>{{ item.label }}</span>
+            <span v-if="item.id === 'catalogo' && !loading && !error" class="tab-badge">{{ figures.length }}</span>
+          </button>
+        </div>
       </nav>
 
       <div v-if="savedId" class="save-notice" role="status">
@@ -476,6 +497,16 @@ async function signOutUser() {
 }
 
 .section-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.section-tabs .section-menu-toggle {
+  display: none;
+}
+
+.section-tab-list {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
@@ -1012,18 +1043,66 @@ async function signOutUser() {
   }
 
   .section-tabs {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.45rem;
+    position: relative;
+    display: block;
+    z-index: 5;
   }
 
-  .section-tabs button {
+  .section-tabs .section-menu-toggle {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 3rem;
+    border-radius: 0.8rem;
+    padding: 0.5rem 0.85rem;
+    background: var(--studio-panel);
+    color: var(--studio-text);
+  }
+
+  .section-menu-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-weight: 600;
+  }
+
+  .section-menu-label .studio-icon {
+    color: #c4b5fd;
+  }
+
+  .section-menu-current {
+    color: var(--studio-muted);
+    font-size: 0.8rem;
+  }
+
+  .section-tab-list {
+    position: absolute;
+    top: calc(100% + 0.45rem);
+    right: 0;
+    left: 0;
+    z-index: 10;
+    display: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+    padding: 0.55rem;
+    border: 1px solid var(--studio-line);
+    border-radius: 0.9rem;
+    background: var(--studio-panel);
+    box-shadow: 0 16px 36px rgba(2, 6, 23, 0.42);
+  }
+
+  .section-tab-list.open {
+    display: grid;
+  }
+
+  .section-tab-list button {
     justify-content: center;
+    min-height: 2.85rem;
     min-width: 0;
     padding-inline: 0.6rem;
   }
 
-  .section-tabs button:last-child:nth-child(odd) {
+  .section-tab-list button:last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
 

@@ -71,7 +71,7 @@ function trackFigureOpen(figureId) {
           <template v-else>Il tuo repertorio di salsa e bachata, in un solo posto.</template>
         </p>
       </div>
-      <button v-if="admin" type="button" class="catalog-add" @click="$emit('create')">
+      <button v-if="admin" type="button" class="catalog-add catalog-add--primary" @click="$emit('create')">
         <StudioIcon name="plus" /> Nuova figura
       </button>
     </header>
@@ -143,7 +143,7 @@ function trackFigureOpen(figureId) {
               <div class="figure-label">
                 <RouterLink :to="{ name: 'figura', params: { figura: figure.id } }" class="figure-name"
                   @click="trackFigureOpen(figure.id)">{{ figure.nome
-                }}</RouterLink>
+                  }}</RouterLink>
                 <span class="figure-styles"><span class="mobile-dance">{{ dances[figure.danza]?.nome }} · </span>{{
                   styleNames(figure) }}</span>
               </div>
@@ -245,6 +245,27 @@ function trackFigureOpen(figureId) {
 
 .catalog-add:hover {
   border-color: rgba(124, 58, 237, 0.6);
+}
+
+.catalog-add--primary {
+  min-height: 2.85rem;
+  padding-inline: 1.05rem;
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--studio-accent), #2563eb);
+  color: #f8fafc;
+  box-shadow: 0 8px 18px rgba(37, 99, 235, 0.24);
+  transition: transform 0.15s ease, filter 0.2s ease, box-shadow 0.2s ease;
+}
+
+.catalog-add--primary:hover {
+  border-color: transparent;
+  filter: brightness(1.08);
+  box-shadow: 0 10px 22px rgba(37, 99, 235, 0.32);
+  transform: translateY(-1px);
+}
+
+.catalog-add--primary:active {
+  transform: scale(0.98);
 }
 
 .catalog-toolbar {
