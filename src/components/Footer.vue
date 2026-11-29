@@ -32,6 +32,10 @@ const socialLinks = [
         <a href="/privacy.html">Privacy Policy</a>
         <a href="/terms.html">Terms of Service</a>
       </nav>
+      <p class="analytics-credit">
+        Analytics by
+        <a href="https://www.simpleanalytics.com?utm_source=dance.nimakarimi.me&utm_content=badge" referrerpolicy="origin" target="_blank" rel="noopener noreferrer">Simple Analytics</a>
+      </p>
     </div>
   </footer>
 </template>
@@ -123,6 +127,18 @@ const socialLinks = [
 
 .legal-links a:hover {
   color: var(--brand-text);
+}
+
+.analytics-credit {
+  margin: 0.25rem 0 0;
+  font-size: 0.6875rem;
+}
+
+.analytics-credit a {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  color: inherit;
 }
 
 .copyright {
