@@ -61,10 +61,8 @@ const sectionTitle = computed(() => activeSection.value === 'catalogo' && !isAdm
   ? 'Esplora figure' : sectionTitles[activeSection.value])
 const sectionDescriptions = {
   panoramica: 'Panoramica del repertorio e progressi video.',
-  pratica: favoritesEnabled
-    ? 'Preferiti, liste personali e progressi di apprendimento.'
-    : 'Liste personali e progressi di apprendimento.',
-  preferiti: 'Le figure che hai salvato con il cuore.',
+  pratica: 'Liste personali e progressi di apprendimento.',
+  preferiti: 'Le figure che hai salvato con il segnalibro.',
   operazioni: 'Modifiche massive, importazione con anteprima e audit amministrativo.',
   catalogo: 'Gestisci figure, video e contenuti del catalogo.',
   visualizzazioni: 'Monitora trend e performance delle figure.',
@@ -79,7 +77,7 @@ const sectionDescription = computed(
 const sectionItems = computed(() => {
   const items = [{ id: 'panoramica', label: 'Panoramica', icon: 'grid' }]
   if (practiceEnabled) items.push({ id: 'pratica', label: 'La mia pratica', icon: 'music' })
-  if (favoritesEnabled && !practiceEnabled) items.push({ id: 'preferiti', label: 'Preferiti', icon: 'bookmark' })
+  if (favoritesEnabled) items.push({ id: 'preferiti', label: 'Preferiti', icon: 'bookmark' })
   if (catalogEnabled) items.push({ id: 'catalogo', label: isAdmin.value ? 'Catalogo' : 'Esplora figure', icon: 'library' })
   if (isAdmin.value && adminOperationsEnabled) items.push({ id: 'operazioni', label: 'Import e audit', icon: 'edit' })
   if (isAdmin.value && analyticsEnabled) items.push({ id: 'visualizzazioni', label: 'Statistiche', icon: 'video' })
@@ -200,7 +198,7 @@ async function deleteFigure(figure) {
 
 function showMissingVideos() {
   videoFilter.value = 'missing'
-  showSection('catalogo')
+  router.push({ name: 'dashboard-section', params: { section: 'catalogo' }, query: { video: 'missing' } })
 }
 
 async function signOutUser() {

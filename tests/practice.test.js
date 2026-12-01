@@ -47,6 +47,35 @@ test('practice requires authentication and derives owner from trusted identity, 
   assert.ok(calls.filter(call => call[0] === 'list').every(call => call[2] === 'member'))
 })
 
+test('favorites list is owner-scoped and does not load practice lists or return notes', async () => {
+  const { run, api } = fixture()
+  api.list = async (table, owner) => {
+    assert.equal(table, 'figure_practice')
+    assert.equal(owner, 'member')
+    return [
+      { figureId: '70', favorite: true, notes: 'Private', progress: 'learning' },
+      { figureId: '71', favorite: false, notes: 'Private' },
+    ]
+  }
+  assert.equal((await run({ action: 'list-favorites' }, '')).status, 401)
+  assert.deepEqual((await run({ action: 'list-favorites', owner: 'other' })).body, { favorites: ['70'] })
+})
+
+test('favorite and practice writes update only their own fields and validate inputs', async () => {
+  const { run, calls } = fixture()
+  assert.deepEqual((await run({ action: 'save-favorite', figureId: '70', favorite: true, notes: 'Injected' })).body,
+    { figureId: '70', favorite: true })
+  assert.deepEqual(calls.find(call => call[0] === 'save')[4], { owner: 'member', figureId: '70', favorite: true })
+  assert.equal((await run({ action: 'save-practice', figureId: '70', progress: 'mastered', notes: 'Private', favorite: false })).status, 200)
+  assert.deepEqual(calls.filter(call => call[0] === 'save')[1][4],
+    { owner: 'member', figureId: '70', progress: 'mastered', notes: 'Private' })
+  assert.equal((await run({ action: 'save-favorite', figureId: '70', favorite: 'yes' })).status, 400)
+  assert.equal((await run({ action: 'save-practice', figureId: '70', progress: 'done', notes: '' })).status, 400)
+  assert.equal((await run({ action: 'save-practice', figureId: '70', progress: null, notes: 'x'.repeat(10001) })).status, 400)
+  assert.equal((await run({ action: 'save-favorite', figureId: 'deleted', favorite: true })).status, 404)
+  assert.equal((await run({ action: 'save-favorite', figureId: 'deleted', favorite: false })).status, 200)
+})
+
 test('an admin has no special access to another user practice lists', async () => {
   const { run, calls, api } = fixture()
   api.getUser = async id => ({ $id: id, labels: ['superadmin'] })
@@ -104,6 +133,43 @@ test('storage boundary refuses foreign rows and grants read only to the owner, n
       orderDesc: key => ['desc', key],
     },
     readPermission: owner => `read("user:${owner}")`,
+  })
+
+  test('partial personal writes preserve unrelated data, including concurrent first saves', async () => {
+    const rows = new Map([
+      ['existing', { owner: 'member', figureId: '70', favorite: true, notes: 'Private', progress: 'learning' }],
+    ])
+    const db = {
+      async getRow({ rowId }) {
+        if (!rows.has(rowId)) throw Object.assign(new Error('Missing'), { code: 404 })
+        return { ...rows.get(rowId) }
+      },
+      async createRow({ rowId, data }) {
+        if (rows.has(rowId)) throw Object.assign(new Error('Conflict'), { code: 409 })
+        rows.set(rowId, { ...data })
+        return rows.get(rowId)
+      },
+      async updateRow({ rowId, data }) {
+        rows.set(rowId, { ...rows.get(rowId), ...data })
+        return rows.get(rowId)
+      },
+    }
+    const store = createPracticeStore({
+      db, users: {}, databaseId: 'dance', figuresTableId: 'figures', Query: {},
+      readPermission: owner => `read("user:${owner}")`,
+    })
+    await store.save('figure_practice', 'existing', 'member', { favorite: false }, { notes: '', progress: null })
+    assert.deepEqual(rows.get('existing'), {
+      owner: 'member', figureId: '70', favorite: false, notes: 'Private', progress: 'learning',
+    })
+    await Promise.all([
+      store.save('figure_practice', 'new', 'member', { owner: 'member', figureId: '71', favorite: true }, { notes: '', progress: null }),
+      store.save('figure_practice', 'new', 'member', { owner: 'member', figureId: '71', notes: 'Practice', progress: 'mastered' }, { favorite: false }),
+    ])
+    assert.deepEqual(rows.get('new'), {
+      owner: 'member', figureId: '71', favorite: true, notes: 'Practice', progress: 'mastered',
+    })
+    await assert.rejects(store.save('figure_practice', 'existing', 'other', { favorite: true }), { code: 403 })
   })
   await assert.rejects(store.save('practice_lists', 'foreign', 'member', { owner: 'member' }), { code: 403 })
   assert.equal(writes.length, 0)

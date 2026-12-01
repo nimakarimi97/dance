@@ -22,8 +22,10 @@ export async function practiceRequest(action, data = {}) {
   if (execution.status !== 'completed' || execution.responseStatusCode < 200 || execution.responseStatusCode >= 300 || result.error) {
     throw new Error(result.error || 'Servizio pratica non disponibile. Riprova.')
   }
-  const valid = action === 'list' ? Array.isArray(result.records) && Array.isArray(result.lists)
-    : action === 'save-figure' ? result.record?.figureId === data.figureId
+  const valid = action === 'list-favorites' ? Array.isArray(result.favorites) && result.favorites.every(id => typeof id === 'string')
+    : action === 'save-favorite' ? result.figureId === data.figureId && result.favorite === data.favorite
+    : action === 'list' ? Array.isArray(result.records) && Array.isArray(result.lists)
+    : action === 'save-figure' || action === 'save-practice' ? result.record?.figureId === data.figureId
       : action === 'save-list' ? typeof result.list?.$id === 'string'
         : action === 'delete-list' && result.deleted === data.id
   if (!valid) throw new Error('Dati del servizio pratica non validi. Verifica lo stato salvato prima di riprovare.')

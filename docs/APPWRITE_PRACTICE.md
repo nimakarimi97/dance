@@ -44,6 +44,20 @@ Massimo 200 figure univoche per lista. Nessun accesso condiviso alle liste.
 - Ogni richiesta personale include `service:"practice"`; il dispatcher rifiuta servizi mancanti/sconosciuti. La rotta figure verifica separatamente i privilegi amministrativi e non concede accesso alle note altrui.
 - Per ID Function diversi impostare `VITE_APPWRITE_LIBRARY_FUNCTION_ID` nel frontend.
 
+### Preferiti indipendenti dalla pratica
+
+`VITE_FEATURE_FAVORITES` e `VITE_FEATURE_PRACTICE` sono indipendenti: con pratica disattivata il frontend non carica liste, note o progressi. I preferiti continuano a usare le righe esistenti di `figure_practice`; non servono nuove tabelle, colonne o migrazioni.
+
+Le seguenti azioni passano sempre dalla Function autenticata con `service:"practice"`:
+
+- `list-favorites`: restituisce `{ favorites: [figureId, ...] }` del solo proprietario, senza leggere `practice_lists` o restituire note/progressi.
+- `save-favorite`: riceve `figureId` e `favorite` booleano; aggiorna solo il preferito e restituisce `{ figureId, favorite }`.
+- `save-practice`: riceve `figureId`, `progress` e `notes`; aggiorna solo progresso/note e restituisce `{ record }`.
+
+I valori iniziali dei campi complementari sono usati solo alla creazione: anche due prime scritture concorrenti conservano preferito e pratica. Le azioni precedenti restano compatibili per i client già pubblicati.
+
+**Distribuire la Function `dance-library` aggiornata prima del nuovo frontend.** Il deploy GitHub Pages non aggiorna le Function Appwrite; senza l'aggiornamento il servizio rifiuta le nuove azioni e l'interfaccia mostra un errore, senza simulare salvataggi riusciti. Non è richiesta alcuna modifica live allo schema.
+
 Non ci sono migrazioni dei dati personali esistenti: queste tabelle sono nuove. Nessuna nota entra nell'audit o negli analytics. Le operazioni sono su una sola riga; modifiche contemporanee della stessa nota/lista da più dispositivi seguono la politica **ultimo salvataggio riuscito**. Non modificare la stessa lista contemporaneamente da più dispositivi.
 
 Nel progetto connesso `dance-salsa-bachata`, tabelle, indici e Function sono già
@@ -57,7 +71,7 @@ frontend di questo branch; la build non modifica automaticamente Appwrite.
 
 La registrazione via email richiede nome e cognome e li salva come nome visualizzato dell'account Appwrite.
 
-Nella scheda figura: preferito, progresso, note e aggiunta alle liste. **Salva la mia pratica** conferma il salvataggio remoto, senza ottimismo fuorviante. In **Profilo → La mia pratica** si trovano preferiti, raccolte per progresso e creazione/modifica/eliminazione liste. Le figure non più disponibili restano indicate nelle liste e sono rimovibili dall'editor senza perdere le altre voci.
+Nella scheda figura il segnalibro sopra il video salva subito il preferito; la raccolta separata è in **Dashboard → Preferiti**. Solo con `VITE_FEATURE_PRACTICE=true` sono visibili progresso, note e aggiunta alle liste. **Salva la mia pratica** conferma il salvataggio remoto di note/progresso, senza modificare il preferito. In **Dashboard → La mia pratica** si trovano raccolte per progresso e creazione/modifica/eliminazione liste. Le figure non più disponibili restano indicate nelle liste e sono rimovibili dall'editor senza perdere le altre voci.
 
 Se il servizio non è ancora configurato, l'app mostra l'errore e permette di riprovare; non simula salvataggi locali riusciti.
 Le liste personali sono restituite dal server con le più recentemente aggiornate in cima; utenti e figure sono restituiti in ordine di ID.

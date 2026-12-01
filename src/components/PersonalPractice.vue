@@ -5,6 +5,7 @@ import { practiceRequest } from '../lib/practice-api.js'
 import { isOnline } from '../lib/online.js'
 import { isFeatureEnabled } from '../config/features.js'
 import { figureLocation } from '../lib/route-locations.js'
+import StudioLoader from './StudioLoader.vue'
 import PracticeListEditor from './PracticeListEditor.vue'
 import StudioIcon from './StudioIcon.vue'
 
@@ -19,9 +20,8 @@ const loading = shallowRef(true)
 const error = shallowRef('')
 const busy = shallowRef(false)
 const message = shallowRef('')
-const favoritesEnabled = isFeatureEnabled('favorites')
 const offlineEnabled = isFeatureEnabled('offline')
-const defaultFilter = favoritesEnabled ? 'favorites' : 'learning'
+const defaultFilter = 'learning'
 const filter = shallowRef(defaultFilter)
 const editing = shallowRef(false)
 const selectedList = shallowRef(null)
@@ -31,7 +31,7 @@ const progressLabels = { learning: 'Da imparare', practicing: 'In pratica', mast
 const visible = computed(() => {
   const isCustomList = filter.value.startsWith('list:')
   const entriesById = new Map(records.value.map(record => [record.figureId, record]))
-  const matchesFilter = record => filter.value === 'favorites' ? record.favorite : record.progress === filter.value
+  const matchesFilter = record => record.progress === filter.value
   const recordIds = isCustomList
     ? lists.value.find(list => list.$id === filter.value.slice(5))?.figureIds || []
     : records.value.filter(matchesFilter).map(record => record.figureId)
@@ -85,19 +85,20 @@ async function remove(list) {
   } finally {
     busy.value = false
   }
-  async function clearUnavailable(id) {
-    if (!window.confirm('Rimuovere preferito, progresso e note di questa figura non disponibile? Le liste restano invariate.')) return
-    busy.value = true
-    error.value = ''
-    try {
-      await practiceRequest('save-figure', { figureId: id, favorite: false, progress: null, notes: '' })
-      records.value = records.value.filter(record => record.figureId !== id)
-      message.value = 'Dati personali della figura rimossi.'
-    } catch (cause) {
-      error.value = cause.message
-    } finally {
-      busy.value = false
-    }
+}
+
+async function clearUnavailable(id) {
+  if (!window.confirm('Rimuovere progresso e note di questa figura non disponibile? Preferiti e liste restano invariati.')) return
+  busy.value = true
+  error.value = ''
+  try {
+    await practiceRequest('save-practice', { figureId: id, progress: null, notes: '' })
+    records.value = records.value.filter(record => record.figureId !== id)
+    message.value = 'Progresso e note della figura rimossi.'
+  } catch (cause) {
+    error.value = cause.message
+  } finally {
+    busy.value = false
   }
 }
 </script>
@@ -107,26 +108,25 @@ async function remove(list) {
     <header>
       <h2 id="personal-title">
         <StudioIcon name="bookmark" />
-        {{ favoritesEnabled ? 'Preferiti e liste' : 'Liste e progressi' }}
+        Liste e progressi
       </h2>
       <RouterLink v-if="offlineEnabled" class="btn" to="/offline">
         <StudioIcon name="download" />Copie offline
       </RouterLink>
     </header>
-    <p v-if="loading" role="status">Caricamento della tua pratica…</p>
+    <StudioLoader v-if="loading" label="Caricamento della tua pratica…" hide-label />
     <p v-if="error" role="alert">{{ error }}</p>
     <button v-if="error" type="button" class="btn" :disabled="loading || !isOnline" @click="load">Riprova</button>
     <p v-if="message" role="status">{{ message }}</p>
     <template v-if="!loading && !error">
       <label>Mostra
         <select v-model="filter">
-          <option v-if="favoritesEnabled" value="favorites">Preferiti</option>
           <option v-for="(label, state) in progressLabels" :key="state" :value="state">{{ label }}</option>
           <option v-for="list in lists" :key="list.$id" :value="`list:${list.$id}`">Lista · {{ list.name }}
           </option>
         </select>
       </label>
-      <p v-if="catalogLoading" role="status">Verifica disponibilità delle figure…</p>
+      <StudioLoader v-if="catalogLoading" label="Verifica disponibilità delle figure…" hide-label />
       <p v-else-if="catalogError" role="alert">Catalogo non disponibile: {{ catalogError }} Le liste personali restano
         salvate.</p>
       <ul v-else class="personal-entries">

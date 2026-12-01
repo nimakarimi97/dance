@@ -2,13 +2,14 @@
 defineProps({
   label: { type: String, default: 'Caricamento…' },
   compact: { type: Boolean, default: false },
+  hideLabel: { type: Boolean, default: false },
 })
 </script>
 
 <template>
   <div class="studio-loader" :class="{ compact }" role="status" aria-live="polite" aria-busy="true">
     <span class="studio-loader-bars" aria-hidden="true"><i /><i /><i /><i /><i /></span>
-    <span class="studio-loader-label">{{ label }}</span>
+    <span class="studio-loader-label" :class="{ 'visually-hidden': hideLabel }">{{ label }}</span>
   </div>
 </template>
 

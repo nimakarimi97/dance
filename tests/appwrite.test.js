@@ -208,6 +208,14 @@ test('practice API never supplies an owner and rejects malformed success respons
     status: 'completed', responseStatusCode: 200, responseBody: '{}',
   }))
   await assert.rejects(practiceRequest('save-figure', { figureId: '70' }), /non validi/)
+  await assert.rejects(practiceRequest('list-favorites'), /non validi/)
+  execute.mock.mockImplementation(async () => ({
+    status: 'completed', responseStatusCode: 200,
+    responseBody: JSON.stringify({ figureId: '70', favorite: false }),
+  }))
+  await assert.rejects(practiceRequest('save-favorite', { figureId: '70', favorite: true }), /non validi/)
+  assert.deepEqual(await practiceRequest('save-favorite', { figureId: '70', favorite: false }),
+    { figureId: '70', favorite: false })
 })
 
 test('analytics events write their type and omit empty figure targets', async () => {

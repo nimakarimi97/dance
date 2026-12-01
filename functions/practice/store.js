@@ -26,7 +26,7 @@ export function createPracticeStore({ db, users, databaseId, figuresTableId, Que
       } while (page.rows.length === 100)
       return rows
     },
-    async save(tableId, rowId, owner, data) {
+    async save(tableId, rowId, owner, data, defaults = {}) {
       let existing
       try {
         existing = await owned(tableId, rowId, owner)
@@ -36,7 +36,7 @@ export function createPracticeStore({ db, users, databaseId, figuresTableId, Que
       const permissions = [readPermission(owner)]
       if (existing) return db.updateRow({ ...params(tableId, rowId), data, permissions })
       try {
-        return await db.createRow({ ...params(tableId, rowId), data, permissions })
+        return await db.createRow({ ...params(tableId, rowId), data: { ...defaults, ...data }, permissions })
       } catch (cause) {
         if (cause.code !== 409) throw cause
         await owned(tableId, rowId, owner)

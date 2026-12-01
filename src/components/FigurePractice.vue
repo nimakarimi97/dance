@@ -3,17 +3,18 @@ import { computed, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink } from 'vue-router'
 import { currentUser } from '../lib/auth.js'
 import { practiceRequest } from '../lib/practice-api.js'
+import { usePersonalCatalog } from '../lib/personal-catalog.js'
 import { isOnline } from '../lib/online.js'
 import { browserOfflineLibrary } from '../lib/offline-library.js'
+import StudioLoader from './StudioLoader.vue'
 import { getFigureDetails } from '../lib/figures.js'
 import { isFeatureEnabled } from '../config/features.js'
 import { useUnsavedWarning } from '../lib/unsaved.js'
 import StudioIcon from './StudioIcon.vue'
 
 const props = defineProps({ figure: { type: Object, required: true } })
-const favoritesEnabled = isFeatureEnabled('favorites')
 const offlineEnabled = isFeatureEnabled('offline')
-const favorite = shallowRef(false)
+const { updateProgress } = usePersonalCatalog()
 const progress = shallowRef('')
 const notes = shallowRef('')
 const lists = shallowRef([])
@@ -25,7 +26,7 @@ const error = shallowRef('')
 const message = shallowRef('')
 const savedAt = shallowRef('')
 const offlineError = shallowRef('')
-const formValue = () => JSON.stringify([favorite.value, progress.value, notes.value])
+const formValue = () => JSON.stringify([progress.value, notes.value])
 const dirty = computed(() => baseline.value !== '' && formValue() !== baseline.value)
 useUnsavedWarning(() => dirty.value || busy.value)
 const owner = currentUser.value?.$id
@@ -50,7 +51,6 @@ async function load() {
     const result = await practiceRequest('list')
     if (request !== generation || currentUser.value?.$id !== owner) return
     const record = result.records.find(item => item.figureId === props.figure.id)
-    favorite.value = record?.favorite || false
     progress.value = record?.progress || ''
     notes.value = record?.notes || ''
     lists.value = result.lists
@@ -81,11 +81,13 @@ async function run(operation, success) {
 function save() {
   const value = formValue()
   return run(async () => {
-    await practiceRequest('save-figure', {
-      figureId: props.figure.id, favorite: favorite.value, progress: progress.value || null, notes: notes.value,
+    const result = await practiceRequest('save-practice', {
+      figureId: props.figure.id, progress: progress.value || null, notes: notes.value,
     })
+    if (currentUser.value?.$id !== owner) throw new Error('Account cambiato. Riapri la pagina.')
+    updateProgress(props.figure.id, result.record.progress)
     baseline.value = value
-  }, favoritesEnabled ? 'Preferito, progresso e note salvati.' : 'Progresso e note salvati.')
+  }, 'Progresso e note salvati.')
 }
 
 function addToList() {
@@ -122,17 +124,12 @@ onBeforeRouteUpdate(canLeave)
   <section class="practice-panel" aria-labelledby="practice-title">
     <h2 id="practice-title">La mia pratica</h2>
     <p>Salva questa figura e tieni traccia dei tuoi progressi. Le note sono solo tue.</p>
-    <p v-if="loading" role="status">Caricamento dei dati personali…</p>
+    <StudioLoader v-if="loading" label="Caricamento dei dati personali…" hide-label />
     <p v-if="error" role="alert">{{ error }}</p>
     <button v-if="!loading && !baseline" type="button" class="btn" :disabled="busy || !isOnline" @click="load">Riprova
       caricamento</button>
     <form v-if="baseline" @submit.prevent="save">
       <fieldset :disabled="busy || !isOnline">
-        <button v-if="favoritesEnabled" type="button" class="favorite-choice" :class="{ saved: favorite }"
-          :aria-pressed="favorite" @click="favorite = !favorite">
-          <StudioIcon name="bookmark" />
-          <span>{{ favorite ? 'Nei miei preferiti' : 'Aggiungi ai preferiti' }}</span>
-        </button>
         <label>Progresso
           <select v-model="progress">
             <option value="">Non impostato</option>
@@ -230,31 +227,6 @@ textarea {
 
 textarea {
   resize: vertical;
-}
-
-.favorite-choice {
-  display: flex;
-  align-items: center;
-  min-height: 3rem;
-  gap: 0.75rem;
-  padding: 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-  background: var(--ink);
-  color: var(--text);
-  text-align: left;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.favorite-choice.saved {
-  background: var(--brand-soft);
-  color: var(--brand-text);
-  border-color: var(--brand-text);
-}
-
-.favorite-choice.saved :deep(.studio-icon) {
-  fill: currentColor;
 }
 
 .list-controls,

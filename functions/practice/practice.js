@@ -13,6 +13,31 @@ export function createPracticeHandler(api) {
       await api.getUser(owner)
       const body = req.bodyJson ?? {}
       const { action, figureId, id } = body
+      if (action === 'list-favorites') {
+        const records = await api.list('figure_practice', owner)
+        return res.json({ favorites: records.filter(record => record.favorite).map(record => record.figureId) })
+      }
+      if (action === 'save-favorite') {
+        if (!validId(figureId) || typeof body.favorite !== 'boolean') {
+          return res.json({ error: 'Figura o preferito non valido.' }, 400)
+        }
+        if (body.favorite) await api.getFigure(figureId)
+        const record = await api.save('figure_practice', rowId(owner, figureId), owner, {
+          owner, figureId, favorite: body.favorite,
+        }, { progress: null, notes: '' })
+        return res.json({ figureId: record.figureId, favorite: record.favorite })
+      }
+      if (action === 'save-practice') {
+        if (!validId(figureId) || !(body.progress === null || progressStates.includes(body.progress))
+          || typeof body.notes !== 'string' || body.notes.length > 10000) {
+          return res.json({ error: 'Progresso o note non validi (massimo 10.000 caratteri).' }, 400)
+        }
+        if (body.progress || body.notes) await api.getFigure(figureId)
+        const record = await api.save('figure_practice', rowId(owner, figureId), owner, {
+          owner, figureId, progress: body.progress, notes: body.notes,
+        }, { favorite: false })
+        return res.json({ record })
+      }
       if (action === 'list') {
         const [records, lists] = await Promise.all([api.list('figure_practice', owner), api.list('practice_lists', owner)])
         return res.json({ records, lists })

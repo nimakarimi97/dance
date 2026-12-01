@@ -60,7 +60,7 @@ export const router = createRouter({
       meta: { feature: 'dashboard', requiresAuth: true },
     },
     {
-      path: '/dashboard/:section(panoramica|pratica|operazioni|catalogo|visualizzazioni|utenti|account)',
+      path: '/dashboard/:section(panoramica|pratica|preferiti|operazioni|catalogo|visualizzazioni|utenti|account)',
       name: 'dashboard-section',
       component: DashboardView,
       props: true,
@@ -89,6 +89,7 @@ router.beforeEach(async to => {
     const section = [
       'panoramica',
       'pratica',
+      'preferiti',
       'operazioni',
       'catalogo',
       'visualizzazioni',
