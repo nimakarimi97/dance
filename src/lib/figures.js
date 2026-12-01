@@ -67,13 +67,13 @@ export async function listAnalyticsEvents() {
   return events
 }
 
-export const MAX_MEDIA_SIZE = 100_000_000
+export const MAX_MEDIA_SIZE = 50_000_000
 export const VIDEO_EXTENSIONS = ['mp4', 'webm', 'mov']
 export const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp']
 
 function validateFile(file, extensions) {
   if (!file) return
-  if (!file.size || file.size > MAX_MEDIA_SIZE) throw new Error('Ogni file deve essere tra 1 byte e 100 MB.')
+  if (!file.size || file.size > MAX_MEDIA_SIZE) throw new Error('Ogni file deve essere tra 1 byte e 50 MB.')
   if (!extensions.includes(file.name.split('.').pop().toLowerCase())) {
     throw new Error(`Formato non supportato. Usa: ${extensions.join(', ')}.`)
   }

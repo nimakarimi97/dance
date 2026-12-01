@@ -257,7 +257,7 @@ test('new figures use the trusted audited backend, never browser-supplied creato
   assert.deepEqual(JSON.parse(execute.mock.calls[0].arguments[0].body), { service: 'figures', action: 'save', data: { nome: 'Nuova' } })
 })
 
-test('media enforces the exact 100 MB limit and allowed extensions before upload', async () => {
+test('media enforces the exact 50 MB limit and allowed extensions before upload', async () => {
   const upload = mock.method(storage, 'createFile', async () => ({ $id: 'video' }))
   mock.method(functions, 'createExecution', async params => ({
     status: 'completed', responseStatusCode: 200,
