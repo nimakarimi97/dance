@@ -1,12 +1,15 @@
 <script setup>
-import { computed, shallowRef } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { dances } from '../data/danze.js'
-import { difficultyLabels, filterCatalog } from '../lib/catalog.js'
+import { catalogOptions, difficultyLabels, filterCatalog } from '../lib/catalog.js'
 import { ANALYTICS_EVENTS } from '../lib/analytics.js'
 import { recordAnalyticsEvent } from '../lib/figures.js'
 import { figureLocation } from '../lib/route-locations.js'
 import StudioIcon from './StudioIcon.vue'
+import FavoriteToggle from './FavoriteToggle.vue'
+import { usePersonalCatalog } from '../lib/personal-catalog.js'
+import { isOnline } from '../lib/online.js'
 
 const props = defineProps({
   figures: { type: Array, required: true },
@@ -19,25 +22,45 @@ const props = defineProps({
 
 const emit = defineEmits(['edit', 'create', 'retry', 'delete'])
 
-const videoFilter = defineModel('videoFilter', { type: String, default: 'all' })
-const search = shallowRef('')
-const danceFilter = shallowRef('')
-const difficulty = shallowRef('')
-const sort = shallowRef('recent')
+const route = useRoute()
+const router = useRouter()
+const videoModel = defineModel('videoFilter', { type: String, default: 'all' })
+const {
+  favoriteIds, practicedIds, favoritesAvailable, practiceAvailable,
+  loading: personalLoading, error: personalError, load: loadPersonal, isReady,
+} = usePersonalCatalog()
+const options = computed(() => catalogOptions(route.query, {
+  favorites: favoritesAvailable.value, practice: practiceAvailable.value, defaultSort: 'recent',
+}))
+function updateQuery(patch) {
+  const query = { ...route.query, ...patch }
+  for (const key of Object.keys(query)) if (!query[key]) delete query[key]
+  router.replace({ query })
+}
+const search = computed({ get: () => options.value.search, set: value => updateQuery({ q: value }) })
+const danceFilter = computed({ get: () => options.value.dance, set: value => updateQuery({ danza: value }) })
+const difficulty = computed({ get: () => options.value.difficulty, set: value => updateQuery({ difficolta: value }) })
+const sort = computed({ get: () => options.value.sort, set: value => updateQuery({ ordine: value }) })
+const personal = computed({ get: () => options.value.personal, set: value => updateQuery({ personali: value }) })
+const videoFilter = computed({
+  get: () => options.value.video,
+  set: value => { videoModel.value = value; updateQuery({ video: value === 'all' ? undefined : value }) },
+})
+watch(() => options.value.video, value => { videoModel.value = value }, { immediate: true })
+const personalRequired = computed(() => Boolean(personal.value || ['favorites', 'practiced'].includes(sort.value)))
+const resultsReady = computed(() => isReady(personal.value, sort.value))
+const context = computed(() => ({ ...route.query, origine: 'catalogo' }))
 const visibleFigures = computed(() =>
   filterCatalog(props.figures, {
-    search: search.value,
-    dance: danceFilter.value,
-    video: videoFilter.value,
-    difficulty: difficulty.value,
-    sort: sort.value,
+    ...options.value, favoriteIds: favoriteIds.value, practicedIds: practicedIds.value,
   }),
 )
 
-const hasFilters = computed(() => Boolean(search.value || danceFilter.value || difficulty.value || videoFilter.value !== 'all' || sort.value !== 'catalog'))
+const hasFilters = computed(() => Boolean(search.value || danceFilter.value || difficulty.value || videoFilter.value !== 'all' || sort.value !== 'recent' || personal.value))
 const resultLabel = computed(() => {
   if (props.loading) return 'Caricamento…'
   if (props.error) return 'Catalogo non disponibile'
+  if (!resultsReady.value) return personalError.value ? 'Dati personali non disponibili' : 'Caricamento…'
   const count = visibleFigures.value.length
   return `${count} ${count === 1 ? 'figura' : 'figure'}`
 })
@@ -51,11 +74,7 @@ function styleNames(figure) {
 }
 
 function resetFilters() {
-  search.value = ''
-  danceFilter.value = ''
-  videoFilter.value = 'all'
-  difficulty.value = ''
-  sort.value = 'recent'
+  updateQuery({ q: undefined, danza: undefined, stile: undefined, video: undefined, difficolta: undefined, ordine: undefined, personali: undefined })
 }
 
 function trackFigureOpen(figureId) {
@@ -94,6 +113,14 @@ function confirmDelete(figure) {
           <StudioIcon name="filters" />Filtri e ordine
         </summary>
         <div class="catalog-selects">
+          <label v-if="favoritesAvailable || practiceAvailable" class="video-filter">
+            <span>Le mie figure</span>
+            <select v-model="personal">
+              <option value="">Tutte</option>
+              <option v-if="favoritesAvailable" value="favorites">Solo preferiti</option>
+              <option v-if="practiceAvailable" value="practiced">Già praticate</option>
+            </select>
+          </label>
           <label class="video-filter">
             <span>Video</span>
             <select v-model="videoFilter">
@@ -117,6 +144,8 @@ function confirmDelete(figure) {
               <option value="name">Nome A–Z</option>
               <option value="difficulty">Difficoltà crescente</option>
               <option value="recent">Aggiornate di recente</option>
+              <option v-if="favoritesAvailable" value="favorites">Preferiti prima</option>
+              <option v-if="practiceAvailable" value="practiced">Già praticate prima</option>
             </select>
           </label>
         </div>
@@ -135,8 +164,14 @@ function confirmDelete(figure) {
       <p class="result-count" role="status" aria-atomic="true">
         {{ resultLabel }}
       </p>
+      <button v-if="hasFilters" type="button" class="row-action reset-filters" @click="resetFilters">Rimuovi filtri</button>
     </div>
 
+    <div v-if="personalError" class="personal-feedback" role="alert">
+      <p>{{ personalError }}</p>
+      <button type="button" class="btn" :disabled="personalLoading || !isOnline" @click="loadPersonal(true)">Riprova</button>
+    </div>
+    <p v-if="personalRequired && personalLoading" class="personal-feedback" role="status">Caricamento delle tue figure…</p>
     <div v-if="loading" class="catalog-loading" aria-hidden="true">
       <div v-for="n in 4" :key="n" class="loading-row skeleton" />
     </div>
@@ -148,7 +183,7 @@ function confirmDelete(figure) {
         Riprova
       </button>
     </div>
-    <table v-else-if="visibleFigures.length" class="figure-table">
+    <table v-else-if="resultsReady && visibleFigures.length" class="figure-table" :class="{ 'personal-table': !admin }">
       <caption class="visually-hidden">
         Figure del catalogo, disponibilità dei video e azioni
       </caption>
@@ -158,7 +193,7 @@ function confirmDelete(figure) {
           <th scope="col" class="dance-column">
             Danza
           </th>
-          <th scope="col">Video</th>
+          <th v-if="admin" scope="col">Video</th>
           <th scope="col" class="date-column">
             Aggiornata
           </th>
@@ -172,7 +207,7 @@ function confirmDelete(figure) {
               <span class="dance-symbol" :data-dance="figure.danza" aria-hidden="true">{{ figure.danza === 'salsa' ? 'S'
                 : 'B' }}</span>
               <div class="figure-label">
-                <RouterLink :to="figureLocation(figure)" class="figure-name" @click="trackFigureOpen(figure.id)">{{
+                <RouterLink :to="figureLocation(figure, context)" class="figure-name" @click="trackFigureOpen(figure.id)">{{
                   figure.nome
                   }}</RouterLink>
                 <span class="figure-styles"><span class="mobile-dance">{{ dances[figure.danza]?.nome }} · </span>{{
@@ -180,13 +215,16 @@ function confirmDelete(figure) {
                 <span v-if="figure.difficulty" class="difficulty-tag" :data-level="figure.difficulty">
                   <StudioIcon :name="`difficulty-${figure.difficulty}`" />{{ difficultyLabels[figure.difficulty] }}
                 </span>
+                <span v-if="!admin && !figure.videoFileId && !figure.youtubeId" class="video-status">
+                  <StudioIcon name="clock" />Video in arrivo
+                </span>
               </div>
             </div>
           </td>
           <td class="dance-column">
             <span class="dance-tag" :data-dance="figure.danza">{{ dances[figure.danza]?.nome }}</span>
           </td>
-          <td>
+          <td v-if="admin">
             <span class="video-status" :class="{ ready: figure.videoFileId || figure.youtubeId }">
               <StudioIcon :name="figure.videoFileId || figure.youtubeId ? 'video' : 'clock'" />
               <span>{{ figure.videoFileId ? 'Appwrite' : figure.youtubeId ? 'YouTube' : 'Da aggiungere' }}</span>
@@ -205,14 +243,15 @@ function confirmDelete(figure) {
               :disabled="deletingId === (figure.id || figure.$id)" @click="confirmDelete(figure)">
               <StudioIcon name="trash" />
             </button>
-            <RouterLink v-else :to="figureLocation(figure)" class="row-action" :aria-label="`Apri ${figure.nome}`">
+            <FavoriteToggle v-if="!admin && favoritesAvailable" :figure="figure" compact />
+            <RouterLink v-else-if="!admin" :to="figureLocation(figure, context)" class="row-action" :aria-label="`Apri ${figure.nome}`">
               <StudioIcon name="arrow" />
             </RouterLink>
           </td>
         </tr>
       </tbody>
     </table>
-    <div v-else class="catalog-state">
+    <div v-else-if="resultsReady" class="catalog-state">
       <StudioIcon :name="hasFilters ? 'search' : 'library'" />
       <h3>{{ hasFilters ? 'Nessuna figura corrisponde' : 'Il catalogo comincia qui' }}</h3>
       <p>
@@ -231,6 +270,8 @@ function confirmDelete(figure) {
 </template>
 
 <style scoped>
+.personal-feedback { margin: 1rem; }
+.reset-filters { padding-inline: 0.5rem; font: inherit; font-size: 0.8rem; }
 .catalog {
   border: 1px solid var(--studio-line);
   border-radius: 1rem;
@@ -493,18 +534,23 @@ function confirmDelete(figure) {
 }
 
 .difficulty-tag {
+  --level: var(--studio-muted);
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.3rem;
   width: fit-content;
-  color: var(--studio-muted);
+  padding: 0.2rem 0.6rem 0.2rem 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--level) 14%, transparent);
+  color: var(--level);
   font-size: 0.8rem;
+  font-weight: 650;
 }
 
-.difficulty-tag[data-level='beginner'] { color: var(--studio-success); }
-.difficulty-tag[data-level='intermediate'] { color: var(--studio-warning); }
-.difficulty-tag[data-level='advanced'] { color: var(--brand-text); }
-.difficulty-tag :deep(.studio-icon) { width: 1rem; height: 1rem; }
+.difficulty-tag[data-level='beginner'] { --level: var(--studio-success); }
+.difficulty-tag[data-level='intermediate'] { --level: var(--studio-warning); }
+.difficulty-tag[data-level='advanced'] { --level: var(--brand-text); }
+.difficulty-tag :deep(.studio-icon) { width: 0.9rem; height: 0.9rem; }
 
 .mobile-dance {
   display: none;
@@ -618,6 +664,17 @@ function confirmDelete(figure) {
 }
 
 @media (max-width: 640px) {
+  .personal-table { display: block; padding: 0 0.8rem 0.8rem; }
+  .personal-table thead { display: none; }
+  .personal-table tbody { display: grid; gap: 0.75rem; }
+  .personal-table tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: start; gap: 0.5rem;
+    border: 1px solid var(--studio-line); border-radius: 1rem; padding: 0.85rem;
+  }
+  .personal-table td { min-width: 0; border: 0; }
+  .personal-table td.figure-cell { padding: 0; }
+  .personal-table td.action-cell { padding: 0; }
+  .personal-table .figure-label { gap: 0.5rem; }
   .catalog-heading {
     padding: 1.1rem;
   }

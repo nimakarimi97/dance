@@ -3,6 +3,7 @@ import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 import { DANCE_STYLES, DIFFICULTIES, validateFigureRows } from '../../shared/figure-schema.js'
 import { applyFigureRows, listFigureAudit, listRoleAudit } from '../lib/admin-api.js'
 import { currentUser } from '../lib/auth.js'
+import StudioLoader from './StudioLoader.vue'
 
 const props = defineProps({ figures: { type: Array, default: () => [] } })
 const emit = defineEmits(['changed'])
@@ -253,7 +254,7 @@ async function loadAudit(more = false) {
         <button class="operation-button" type="button" :disabled="auditBusy" @click="loadAudit()">{{ auditBusy ? 'Caricamento…' : 'Carica cronologia' }}</button>
       </div>
       <p v-if="auditError" class="operation-error" role="alert">{{ auditError }}</p>
-     <p v-if="auditBusy && !audit?.length" class="audit-empty" role="status">Caricamento della cronologia…</p>
+     <StudioLoader v-if="auditBusy && !audit?.length" class="audit-empty" label="Caricamento della cronologia…" hide-label />
      <p v-else-if="audit && !audit.length" class="audit-empty">Nessuna operazione registrata.</p>
       <ol v-if="audit?.length" class="audit-list">
         <li v-for="entry in audit" :key="entry.$id">

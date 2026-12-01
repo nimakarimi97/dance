@@ -70,9 +70,12 @@ Il routing usa URL puliti (ad esempio `/danza/salsa`). Il file `public/404.html`
 
 ## Pratica, ricerca e amministrazione
 
-- **Dashboard → La mia pratica**: preferiti, liste personali e raccolte per progresso. Ogni figura permette di selezionare il segnalibro dei preferiti e salvare note private e uno dei progressi `learning`, `practicing`, `mastered`, oppure nessuno, con **Salva la mia pratica**.
+- **Preferiti** (`VITE_FEATURE_FAVORITES=true`, predefinito): segnalibro indipendente dalla pratica, sulle schede e sopra il video accanto alla difficoltà. Il segnalibro pieno indica una figura salvata; il salvataggio remoto è immediato e non modifica note o progressi. La raccolta è disponibile in **Dashboard → Preferiti**, anche con la pratica disattivata.
+- **Dashboard → La mia pratica** è nascosta con `VITE_FEATURE_PRACTICE=false` (predefinito). Abilitandola si trovano liste personali, note private e raccolte per progresso `learning`, `practicing`, `mastered`. **Salva la mia pratica** non modifica i preferiti.
 - Ricerca per nome, **alias strutturati** e descrizione, senza distinzione di accenti/maiuscole. Per trovare `70` con `settanta`, inserire `settanta` tra i nomi alternativi nell'editor: non si deducono alias dai numeri.
-- Danza/stile, video e difficoltà sono combinabili; ordinamento per nome naturale (2 prima di 10), difficoltà o aggiornamento. Le figure precedenti senza difficoltà restano valide e filtrabili come “Non indicata”.
+- Danza/stile, video e difficoltà sono combinabili con **Solo preferiti** e **Preferiti prima**. **Già praticate** (stati `practicing`/`mastered`) appare solo con la pratica abilitata. Restano disponibili gli ordinamenti per nome naturale (2 prima di 10), difficoltà o aggiornamento. Le figure senza difficoltà restano filtrabili come “Non indicata”, ma non mostrano un badge vuoto sulle schede; **Video in arrivo** compare solo se manca il video.
+- Aprendo una figura dal catalogo, **Precedente**, **Prossima** e il collegamento di ritorno mantengono filtri e ordine. Se togli un preferito mentre usi il relativo filtro, la figura aperta resta visibile e puoi continuare con gli altri risultati.
+- **Condividi** usa il pannello nativo quando disponibile; **Copia link** copia il collegamento canonico della figura senza filtri personali.
 - **Dettagli offline** nelle schede salva solo testo sul dispositivo; le copie sono accessibili da `/offline` anche senza rete. Nessun video o nota privata viene copiato. Browser storage non crittografato; logout/cambio account rimuovono le copie.
 - Audit amministrativo separato dagli analytics e workflow JSON con anteprima/conferma per importazioni e modifiche massive.
 

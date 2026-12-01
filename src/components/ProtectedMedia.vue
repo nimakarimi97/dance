@@ -2,6 +2,7 @@
 import { shallowRef, watch } from 'vue'
 import { currentUser } from '../lib/auth.js'
 import { loadMedia } from '../lib/figures.js'
+import StudioLoader from './StudioLoader.vue'
 import VideoPlayer from './VideoPlayer.vue'
 
 const props = defineProps({
@@ -46,9 +47,7 @@ watch(
 
 <template>
   <div class="media">
-    <p v-if="loading" class="message" role="status">
-      Caricamento {{ kind === 'video' ? 'video' : 'immagine' }}…
-    </p>
+    <StudioLoader v-if="loading" class="message" :label="`Caricamento ${kind === 'video' ? 'video' : 'immagine'}…`" hide-label />
     <div v-if="error" class="message" role="alert">
       <p>{{ error }}</p>
       <button type="button" class="btn" @click="attempt++">

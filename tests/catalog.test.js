@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { filterCatalog } from '../src/lib/catalog.js'
+import { catalogOptions, filterCatalog } from '../src/lib/catalog.js'
 
 const figures = [
   { id: 'salsa-one', nome: 'Enchufla', danza: 'salsa', videoFileId: 'private-video', youtubeId: null },
@@ -21,6 +21,40 @@ test('catalog finds accented names and recognizes both video sources', () => {
 test('catalog can recover the full list after filters are reset', () => {
   assert.equal(filterCatalog(figures, { search: 'no matching figure' }).length, 0)
   assert.equal(filterCatalog(figures).length, 3)
+})
+
+test('personal filters combine with catalog filters and favorite ordering has a stable name tie-break', () => {
+  const favoriteIds = new Set(['salsa-two', 'bachata-one'])
+  const practicedIds = new Set(['salsa-one'])
+  assert.deepEqual(filterCatalog(figures, {
+    personal: 'favorites', favoriteIds, dance: 'salsa', video: 'missing',
+  }).map(figure => figure.id), ['salsa-two'])
+  assert.deepEqual(filterCatalog(figures, {
+    personal: 'practiced', practicedIds,
+  }).map(figure => figure.id), ['salsa-one'])
+  assert.deepEqual(filterCatalog(figures, {
+    sort: 'favorites', favoriteIds,
+  }).map(figure => figure.id), ['salsa-two', 'bachata-one', 'salsa-one'])
+  assert.deepEqual(filterCatalog(figures, {
+    sort: 'practiced', practicedIds,
+  }).map(figure => figure.id), ['salsa-one', 'salsa-two', 'bachata-one'])
+  assert.deepEqual(figures.map(figure => figure.id), ['salsa-one', 'salsa-two', 'bachata-one'])
+})
+
+test('route options reject malformed values and ignore unpublished personal features', () => {
+  const query = { personali: 'practiced', ordine: 'practiced', video: ['ready'], difficolta: 'impossible', q: ['private'] }
+  const disabled = catalogOptions(query, { favorites: true })
+  assert.equal(disabled.personal, '')
+  assert.equal(disabled.sort, 'newest')
+  assert.equal(disabled.video, 'all')
+  assert.equal(disabled.difficulty, '')
+  assert.equal(disabled.search, '')
+  const enabled = catalogOptions(query, { practice: true })
+  assert.equal(enabled.personal, 'practiced')
+  assert.equal(enabled.sort, 'practiced')
+  const favorites = catalogOptions({ personali: 'favorites', ordine: 'favorites' }, { favorites: true })
+  assert.equal(favorites.personal, 'favorites')
+  assert.equal(favorites.sort, 'favorites')
 })
 
 test('structured aliases and descriptions are accent-insensitive and case-insensitive', () => {

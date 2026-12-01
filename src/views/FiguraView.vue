@@ -2,17 +2,20 @@
 import { gsap } from 'gsap'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { findDance, findFigureByRouteValue, getFiguresForDance, useFigureCatalog } from '../data/danze.js'
+import { figures, findDance, findFigureByRouteValue, getFiguresForDance, useFigureCatalog } from '../data/danze.js'
+import { catalogOptions, difficultyLabels, filterCatalog } from '../lib/catalog.js'
 import { currentUser } from '../lib/auth.js'
 import { isFeatureEnabled } from '../config/features.js'
+import StudioLoader from '../components/StudioLoader.vue'
 import { recordFigureView } from '../lib/figures.js'
 import { isOnline } from '../lib/online.js'
 import { canAnimate } from '../lib/motion.js'
-import { figureLocation } from '../lib/route-locations.js'
+import { catalogLocation, figureLocation } from '../lib/route-locations.js'
+import { usePersonalCatalog } from '../lib/personal-catalog.js'
 import ProtectedMedia from '../components/ProtectedMedia.vue'
 import FigurePractice from '../components/FigurePractice.vue'
 import FavoriteToggle from '../components/FavoriteToggle.vue'
-import VideoPlayer from '../components/VideoPlayer.vue'
+import FigureShare from '../components/FigureShare.vue'
 import StudioIcon from '../components/StudioIcon.vue'
 
 const practiceEnabled = isFeatureEnabled('practice')
@@ -25,6 +28,10 @@ const props = defineProps({
 const route = useRoute()
 const router = useRouter()
 const { loading, error, retry } = useFigureCatalog()
+const {
+  favoriteIds, practicedIds, favoritesAvailable, practiceAvailable,
+  loading: personalLoading, error: personalError, load: loadPersonal, isReady,
+} = usePersonalCatalog()
 
 const currentFigure = computed(() => findFigureByRouteValue(props.figura, props.danza))
 const dance = computed(() => (currentFigure.value ? findDance(currentFigure.value.danza) : null))
@@ -36,7 +43,32 @@ const figureStyles = computed(() =>
     : [],
 )
 
-const otherFigures = computed(() => (currentFigure.value ? getFiguresForDance(currentFigure.value.danza) : []))
+const fromCatalog = computed(() => route.query.origine === 'catalogo')
+const hasContext = computed(() => fromCatalog.value || route.query.origine === 'danza')
+const options = computed(() => catalogOptions(route.query, {
+  favorites: favoritesAvailable.value, practice: practiceAvailable.value,
+  defaultSort: fromCatalog.value ? 'recent' : 'newest',
+}))
+const personalRequired = computed(() => Boolean(hasContext.value &&
+  (options.value.personal || ['favorites', 'practiced'].includes(options.value.sort))))
+const navigationReady = computed(() => !hasContext.value || isReady(options.value.personal, options.value.sort))
+const matchingFigures = computed(() => {
+  if (!currentFigure.value) return []
+  const source = fromCatalog.value ? figures.value : getFiguresForDance(currentFigure.value.danza)
+  return hasContext.value ? filterCatalog(source, {
+    ...options.value,
+    dance: fromCatalog.value ? options.value.dance : currentFigure.value.danza,
+    favoriteIds: favoriteIds.value, practicedIds: practicedIds.value,
+  }) : source
+})
+const outsideResults = computed(() => currentFigure.value &&
+  !matchingFigures.value.some(figure => figure.id === currentFigure.value.id))
+const otherFigures = computed(() => {
+  if (!currentFigure.value) return []
+  // Keep the open figure as an anchor if a bookmark change removes it from the active filter.
+  return outsideResults.value ? [currentFigure.value, ...matchingFigures.value] : matchingFigures.value
+})
+const backLocation = computed(() => catalogLocation(currentFigure.value, hasContext.value ? route.query : {}))
 const currentIndex = computed(() => otherFigures.value.findIndex(figure => figure.id === currentFigure.value?.id))
 const previousFigure = computed(() => (currentIndex.value > 0 ? otherFigures.value[currentIndex.value - 1] : null))
 const nextFigure = computed(() =>
@@ -48,7 +80,7 @@ const nextFigure = computed(() =>
 watch(
   [currentFigure, () => route.meta.legacyFigureRoute],
   ([figure, isLegacyRoute]) => {
-    if (figure && isLegacyRoute) router.replace(figureLocation(figure))
+    if (figure && isLegacyRoute) router.replace(figureLocation(figure, route.query))
   },
   { immediate: true },
 )
@@ -104,9 +136,8 @@ onBeforeUnmount(() => animationContext?.revert())
 
 <template>
   <main ref="root" class="figura container" :data-dance="currentFigure?.danza">
-    <p v-if="loading" class="state" role="status">
-      Caricamento figura…
-    </p>
+    <StudioLoader v-if="loading" class="state" label="Caricamento figura…" hide-label />
+
     <section v-else-if="error" class="state" role="alert">
       <p>{{ error }}</p>
       <button type="button" class="btn" @click="retry">
@@ -115,8 +146,8 @@ onBeforeUnmount(() => animationContext?.revert())
     </section>
     <template v-else-if="currentFigure && dance">
       <nav class="crumbs" aria-label="Percorso">
-        <RouterLink :to="{ name: 'danza', params: { danza: dance.id } }" class="back">
-          <span aria-hidden="true">←</span> Tutte le figure di {{ dance.nome }}
+        <RouterLink :to="backLocation" class="back">
+          <span aria-hidden="true">←</span> {{ fromCatalog ? 'Torna al catalogo' : `Tutte le figure di ${dance.nome}` }}
         </RouterLink>
       </nav>
 
@@ -130,11 +161,13 @@ onBeforeUnmount(() => animationContext?.revert())
 
       <p v-if="currentFigure.aliases?.length">Altri nomi: {{ currentFigure.aliases.join(', ') }}</p>
       <p v-if="currentFigure.description" class="figure-description">{{ currentFigure.description }}</p>
-      <div v-if="currentFigure.difficulty" class="figure-difficulty" :data-level="currentFigure.difficulty">
-        <StudioIcon :name="`difficulty-${currentFigure.difficulty === 'beginner' ? 'beginner' : currentFigure.difficulty === 'intermediate' ? 'intermediate' : 'advanced'}`" />
-        <span>{{ { beginner: 'Base', intermediate: 'Intermedia', advanced: 'Avanzata' }[currentFigure.difficulty] }}</span>
+      <div class="figure-toolbar">
+        <div v-if="difficultyLabels[currentFigure.difficulty]" class="figure-difficulty" :data-level="currentFigure.difficulty">
+          <StudioIcon :name="`difficulty-${currentFigure.difficulty}`" />
+          <span>{{ difficultyLabels[currentFigure.difficulty] }}</span>
+        </div>
+        <FavoriteToggle v-if="currentUser && favoritesEnabled" :figure="currentFigure" class="toolbar-favorite" />
       </div>
-
       <div class="player" :class="{ 'player-placeholder': !videoId && !currentFigure.videoFileId }">
         <ProtectedMedia v-if="currentFigure.videoFileId" :file-id="currentFigure.videoFileId" kind="video"
           :title="`Video: ${currentFigure.nome}`" />
@@ -157,26 +190,31 @@ onBeforeUnmount(() => animationContext?.revert())
         rel="noopener">
         Il video non parte? Aprilo su YouTube
       </a>
+      <FigureShare :key="currentFigure.id" :figure="currentFigure" />
 
       <ProtectedMedia v-if="currentFigure.imageFileId" :file-id="currentFigure.imageFileId" kind="image"
         :title="currentFigure.nome" />
       <FigurePractice v-if="currentUser && practiceEnabled" :key="currentFigure.id" :figure="currentFigure" />
-      <FavoriteToggle v-if="currentUser && favoritesEnabled && !practiceEnabled" :key="currentFigure.id"
-        :figure="currentFigure" />
-      <nav class="pager" aria-label="Figure precedenti e successive">
-        <RouterLink v-if="previousFigure" :to="figureLocation(previousFigure)"
+      <div v-if="personalRequired && personalError" role="alert">
+        <p>{{ personalError }}</p>
+        <button type="button" class="btn" :disabled="personalLoading || !isOnline" @click="loadPersonal(true)">Riprova</button>
+      </div>
+      <p v-if="personalRequired && personalLoading" role="status">Caricamento delle tue figure…</p>
+      <p v-if="navigationReady && outsideResults" class="position" role="status">Questa figura non è più nei risultati. Puoi continuare con le altre figure.</p>
+      <nav v-if="navigationReady" class="pager" aria-label="Figure precedenti e successive">
+        <RouterLink v-if="previousFigure" :to="figureLocation(previousFigure, hasContext ? route.query : undefined)"
           class="pager-link">
           <span class="pager-hint">Precedente</span>
           <span class="pager-name">{{ previousFigure.nome }}</span>
         </RouterLink>
         <span v-else />
-        <RouterLink v-if="nextFigure" :to="figureLocation(nextFigure)"
+        <RouterLink v-if="nextFigure" :to="figureLocation(nextFigure, hasContext ? route.query : undefined)"
           class="pager-link next">
           <span class="pager-hint">Prossima</span>
           <span class="pager-name">{{ nextFigure.nome }}</span>
         </RouterLink>
       </nav>
-      <p class="position">Figura {{ currentIndex + 1 }} di {{ otherFigures.length }}</p>
+      <p v-if="navigationReady" class="position">Figura {{ currentIndex + 1 }} di {{ otherFigures.length }}</p>
     </template>
 
     <section v-else class="state">
@@ -198,22 +236,35 @@ onBeforeUnmount(() => animationContext?.revert())
   overflow-wrap: anywhere;
 }
 
+.figure-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-block: 1.25rem 0.85rem;
+}
+.toolbar-favorite { margin-left: auto; }
+
 .figure-difficulty {
+  --level: var(--muted);
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-block: 0.5rem 1rem;
-  padding: 0.45rem 0.75rem;
-  border: 1px solid var(--line);
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.35rem 0.85rem 0.35rem 0.7rem;
   border-radius: 999px;
-  color: var(--studio-muted, var(--muted));
+  background: color-mix(in srgb, var(--level) 14%, transparent);
+  color: var(--level);
+  font-size: 0.9rem;
   font-weight: 650;
+  letter-spacing: 0.01em;
 }
 
-.figure-difficulty[data-level='beginner'] { color: var(--success); }
-.figure-difficulty[data-level='intermediate'] { color: var(--warning); }
-.figure-difficulty[data-level='advanced'] { color: var(--brand-text); }
-.figure-difficulty :deep(.studio-icon) { width: 1.1rem; height: 1.1rem; }
+.figure-difficulty[data-level='beginner'] { --level: var(--success); }
+.figure-difficulty[data-level='intermediate'] { --level: var(--warning); }
+.figure-difficulty[data-level='advanced'] { --level: var(--brand-text); }
+.figure-difficulty :deep(.studio-icon) { width: 1rem; height: 1rem; }
 
 .back {
   display: inline-flex;
@@ -233,9 +284,9 @@ onBeforeUnmount(() => animationContext?.revert())
 }
 
 .fig-title h1 {
-  font-size: clamp(4rem, 14vw, 6.5rem);
+  font-size: clamp(2.6rem, 8vw, 4rem);
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.1;
   padding-bottom: 0.1em;
   background: var(--grad-text);
   -webkit-background-clip: text;
