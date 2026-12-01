@@ -61,7 +61,6 @@ let unsubscribe = null
 let previousOverflow = ''
 
 function mediaReady(event) {
-  clearTimeout(readyTimer)
   error.value = ''
   const { videoWidth, videoHeight } = event.target
   if (videoWidth && videoHeight) aspectRatio.value = `${videoWidth} / ${videoHeight}`
