@@ -199,7 +199,7 @@ function fileSize(file) {
                 <StudioIcon :name="video ? 'check' : 'upload'" /><strong>{{
                   video ? video.name : figure?.videoFileId ? 'Sostituisci il video' : 'Carica un video'
                 }}</strong>
-                <span>{{ video ? fileSize(video) : 'MP4, WebM o MOV · Fino a 50 MB' }}</span>
+                <span>{{ video ? fileSize(video) : 'MP4, WebM o MOV · Fino a 100 MB' }}</span>
                 <input :key="videoKey" type="file" name="video" accept=".mp4,.webm,.mov"
                   :aria-label="figure?.videoFileId ? 'Sostituisci video' : 'Carica video'"
                   @change="video = $event.target.files[0] || null" />
@@ -216,7 +216,7 @@ function fileSize(file) {
                 <StudioIcon :name="image ? 'check' : 'image'" /><strong>{{
                   image ? image.name : figure?.imageFileId ? 'Sostituisci l’immagine' : 'Aggiungi un’immagine'
                 }}</strong>
-                <span>{{ image ? fileSize(image) : 'JPG, PNG o WebP · Fino a 50 MB' }}</span>
+                <span>{{ image ? fileSize(image) : 'JPG, PNG o WebP · Fino a 100 MB' }}</span>
                 <input :key="imageKey" type="file" name="image" accept=".jpg,.jpeg,.png,.webp"
                   :aria-label="figure?.imageFileId ? 'Sostituisci immagine' : 'Carica immagine'"
                   @change="image = $event.target.files[0] || null" />
