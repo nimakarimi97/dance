@@ -106,7 +106,8 @@ async function remove(list) {
   <section class="personal-practice" aria-labelledby="personal-title">
     <header>
       <h2 id="personal-title">
-        <StudioIcon name="bookmark" /> {{ favoritesEnabled ? 'Preferiti e liste' : 'Liste e progressi' }}
+        <StudioIcon name="bookmark" />
+        {{ favoritesEnabled ? 'Preferiti e liste' : 'Liste e progressi' }}
       </h2>
       <RouterLink v-if="offlineEnabled" class="btn" to="/offline">
         <StudioIcon name="download" />Copie offline
