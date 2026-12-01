@@ -135,42 +135,6 @@ test('storage boundary refuses foreign rows and grants read only to the owner, n
     readPermission: owner => `read("user:${owner}")`,
   })
 
-  test('partial personal writes preserve unrelated data, including concurrent first saves', async () => {
-    const rows = new Map([
-      ['existing', { owner: 'member', figureId: '70', favorite: true, notes: 'Private', progress: 'learning' }],
-    ])
-    const db = {
-      async getRow({ rowId }) {
-        if (!rows.has(rowId)) throw Object.assign(new Error('Missing'), { code: 404 })
-        return { ...rows.get(rowId) }
-      },
-      async createRow({ rowId, data }) {
-        if (rows.has(rowId)) throw Object.assign(new Error('Conflict'), { code: 409 })
-        rows.set(rowId, { ...data })
-        return rows.get(rowId)
-      },
-      async updateRow({ rowId, data }) {
-        rows.set(rowId, { ...rows.get(rowId), ...data })
-        return rows.get(rowId)
-      },
-    }
-    const store = createPracticeStore({
-      db, users: {}, databaseId: 'dance', figuresTableId: 'figures', Query: {},
-      readPermission: owner => `read("user:${owner}")`,
-    })
-    await store.save('figure_practice', 'existing', 'member', { favorite: false }, { notes: '', progress: null })
-    assert.deepEqual(rows.get('existing'), {
-      owner: 'member', figureId: '70', favorite: false, notes: 'Private', progress: 'learning',
-    })
-    await Promise.all([
-      store.save('figure_practice', 'new', 'member', { owner: 'member', figureId: '71', favorite: true }, { notes: '', progress: null }),
-      store.save('figure_practice', 'new', 'member', { owner: 'member', figureId: '71', notes: 'Practice', progress: 'mastered' }, { favorite: false }),
-    ])
-    assert.deepEqual(rows.get('new'), {
-      owner: 'member', figureId: '71', favorite: true, notes: 'Practice', progress: 'mastered',
-    })
-    await assert.rejects(store.save('figure_practice', 'existing', 'other', { favorite: true }), { code: 403 })
-  })
   await assert.rejects(store.save('practice_lists', 'foreign', 'member', { owner: 'member' }), { code: 403 })
   assert.equal(writes.length, 0)
   await store.save('figure_practice', 'new', 'member', { owner: 'member', notes: 'private' })
@@ -180,4 +144,41 @@ test('storage boundary refuses foreign rows and grants read only to the owner, n
   assert.ok(listQueries[0].some(query => JSON.stringify(query) === JSON.stringify(['asc', '$id'])))
   assert.ok(listQueries[1].some(query => JSON.stringify(query) === JSON.stringify(['desc', '$updatedAt'])))
   assert.ok(listQueries[1].some(query => JSON.stringify(query) === JSON.stringify(['asc', '$id'])))
+})
+
+test('partial personal writes preserve unrelated data, including concurrent first saves', async () => {
+  const rows = new Map([
+    ['existing', { owner: 'member', figureId: '70', favorite: true, notes: 'Private', progress: 'learning' }],
+  ])
+  const db = {
+    async getRow({ rowId }) {
+      if (!rows.has(rowId)) throw Object.assign(new Error('Missing'), { code: 404 })
+      return { ...rows.get(rowId) }
+    },
+    async createRow({ rowId, data }) {
+      if (rows.has(rowId)) throw Object.assign(new Error('Conflict'), { code: 409 })
+      rows.set(rowId, { ...data })
+      return rows.get(rowId)
+    },
+    async updateRow({ rowId, data }) {
+      rows.set(rowId, { ...rows.get(rowId), ...data })
+      return rows.get(rowId)
+    },
+  }
+  const store = createPracticeStore({
+    db, users: {}, databaseId: 'dance', figuresTableId: 'figures', Query: {},
+    readPermission: owner => `read("user:${owner}")`,
+  })
+  await store.save('figure_practice', 'existing', 'member', { favorite: false }, { notes: '', progress: null })
+  assert.deepEqual(rows.get('existing'), {
+    owner: 'member', figureId: '70', favorite: false, notes: 'Private', progress: 'learning',
+  })
+  await Promise.all([
+    store.save('figure_practice', 'new', 'member', { owner: 'member', figureId: '71', favorite: true }, { notes: '', progress: null }),
+    store.save('figure_practice', 'new', 'member', { owner: 'member', figureId: '71', notes: 'Practice', progress: 'mastered' }, { favorite: false }),
+  ])
+  assert.deepEqual(rows.get('new'), {
+    owner: 'member', figureId: '71', favorite: true, notes: 'Practice', progress: 'mastered',
+  })
+  await assert.rejects(store.save('figure_practice', 'existing', 'other', { favorite: true }), { code: 403 })
 })
