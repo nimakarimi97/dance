@@ -33,15 +33,14 @@ const danceFigures = computed(() => getFiguresForDance(props.danza))
 const activeStyle = computed(() => options.value.style)
 const searchText = ref(typeof route.query.q === 'string' ? route.query.q : '')
 const difficulty = computed(() => options.value.difficulty)
-const videoFilter = computed(() => options.value.video)
 const sort = computed(() => options.value.sort)
 const personal = computed(() => options.value.personal)
 const personalRequired = computed(() => Boolean(personal.value || ['favorites', 'practiced'].includes(sort.value)))
 const resultsReady = computed(() => !loading.value && !error.value && isReady(personal.value, sort.value))
-const hasFilters = computed(() => Boolean(activeStyle.value || searchText.value.trim() || difficulty.value || videoFilter.value !== 'all' || sort.value !== 'newest' || personal.value))
+const hasFilters = computed(() => Boolean(activeStyle.value || searchText.value.trim() || difficulty.value || sort.value !== 'newest' || personal.value))
 
 const filteredFigures = computed(() => filterCatalog(danceFigures.value, {
-  ...options.value, dance: props.danza, search: searchText.value,
+  ...options.value, video: 'all', dance: props.danza, search: searchText.value,
   favoriteIds: favoriteIds.value, practicedIds: practicedIds.value,
 }))
 
@@ -188,13 +187,6 @@ onBeforeUnmount(() => {
               <option value="">Tutte</option>
               <option v-for="(label, value) in difficultyLabels" :key="value" :value="value">{{ label }}</option>
               <option value="unset">Non indicata</option>
-            </select>
-          </label>
-          <label>Video
-            <select :value="videoFilter" @change="updateQuery({ video: $event.target.value })">
-              <option value="all">Tutti</option>
-              <option value="ready">Con video</option>
-              <option value="missing">Senza video</option>
             </select>
           </label>
           <label>Ordina
