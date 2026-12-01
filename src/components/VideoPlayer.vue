@@ -5,7 +5,7 @@ import { registerI18n } from '@videojs/html/i18n'
 
 registerI18n('en', {
   dancePlayer: {
-    heading: 'Step by step', hint: 'Your rhythm, your practice', loading: 'Loading...',
+    loading: 'Loading...',
     retry: 'Retry video', mediaError: 'This video could not be played. Retry or check the video format.',
     rateError: 'Playback speed could not be changed. Please retry.',
     fullscreenError: 'Fullscreen could not be opened. Please retry.',
@@ -14,7 +14,7 @@ registerI18n('en', {
 })
 registerI18n('it', {
   dancePlayer: {
-    heading: 'Passo dopo passo', hint: 'Il tuo ritmo, la tua pratica', loading: 'Caricamento...',
+    loading: 'Caricamento...',
     retry: 'Riprova video', mediaError: 'Impossibile riprodurre il video. Riprova o verifica il formato del file.',
     rateError: 'Impossibile cambiare velocità. Riprova.',
     fullscreenError: 'Impossibile aprire lo schermo intero. Riprova.',
@@ -149,10 +149,6 @@ onBeforeUnmount(() => {
     <video-player ref="player" class="video-player" default-playback-rates="0.25 0.5 0.75 1 1.25 1.5 1.75 2">
       <media-container ref="surface" class="player-surface" :class="{ 'window-fullscreen': windowFullscreen }"
         :aria-label="title" @keydown="onKeydown">
-        <div class="player-heading">
-          <media-text token="dancePlayer.heading">Step by step</media-text>
-          <media-text class="player-hint" token="dancePlayer.hint">Your rhythm, your practice</media-text>
-        </div>
         <div class="video-stage" :style="{ aspectRatio }">
           <video ref="media" :src="source" :aria-label="title" playsinline preload="metadata"
             @loadedmetadata="mediaReady" @error="mediaError" />
@@ -269,26 +265,6 @@ onBeforeUnmount(() => {
   font-family: var(--media-font-family);
   border-radius: 1.25rem;
   color-scheme: dark;
-}
-
-.player-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.9rem 1rem;
-  color: var(--player-muted);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  border-bottom: 1px solid rgb(255 255 255 / 10%);
-}
-
-.player-hint {
-  font-size: 0.8rem;
-  font-weight: 400;
-  letter-spacing: 0;
 }
 
 .video-stage {
@@ -606,7 +582,6 @@ media-mute-button[data-muted] .muted-icon,
 
 @container (max-width: 600px) {
 
-  .player-hint,
   .volume-slider,
   .speed-label {
     display: none;
