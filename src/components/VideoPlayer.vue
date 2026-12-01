@@ -40,13 +40,15 @@ import '@videojs/html/ui/time-group'
 import '@videojs/html/ui/time-separator'
 import '@videojs/html/ui/hotkey'
 import '@videojs/html/ui/status-announcer'
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
 import StudioIcon from './StudioIcon.vue'
+import { capturePoster } from '../lib/video-poster.js'
 
-defineProps({
+const props = defineProps({
   source: { type: String, required: true },
   title: { type: String, required: true },
 })
+const emit = defineEmits(['error'])
 
 const player = ref(null)
 const surface = ref(null)
@@ -54,11 +56,30 @@ const media = ref(null)
 const state = shallowRef(null)
 const error = ref('')
 const aspectRatio = ref('16 / 9')
+const poster = shallowRef('')
 const windowFullscreen = ref(false)
 const fullscreen = computed(() => state.value?.isFullscreen || windowFullscreen.value)
 const id = useId()
 let unsubscribe = null
 let previousOverflow = ''
+
+function clearPoster() {
+  if (poster.value) URL.revokeObjectURL(poster.value)
+  poster.value = ''
+}
+
+watch(() => props.source, async (source, _, onCleanup) => {
+  let active = true
+  onCleanup(() => { active = false })
+  clearPoster()
+  try {
+    const url = await capturePoster(source)
+    if (active) poster.value = url
+    else URL.revokeObjectURL(url)
+  } catch {
+    // Without a poster the player still works; the video shows its own first frame.
+  }
+}, { immediate: true })
 
 function mediaReady(event) {
   error.value = ''
@@ -68,6 +89,13 @@ function mediaReady(event) {
 
 function mediaError() {
   error.value = 'dancePlayer.mediaError'
+  emit('error')
+}
+
+function togglePlayback() {
+  const video = media.value
+  if (video.paused) video.play().catch(() => {})
+  else video.pause()
 }
 
 async function perform(action, message) {
@@ -140,6 +168,7 @@ onBeforeUnmount(() => {
   unsubscribe?.()
   document.removeEventListener('keydown', onEscape)
   closeWindowFullscreen()
+  clearPoster()
 })
 </script>
 
@@ -149,8 +178,8 @@ onBeforeUnmount(() => {
       <media-container ref="surface" class="player-surface" :class="{ 'window-fullscreen': windowFullscreen }"
         :aria-label="title" @keydown="onKeydown">
         <div class="video-stage" :style="{ aspectRatio }">
-          <video ref="media" :src="source" :aria-label="title" playsinline preload="metadata"
-            @loadedmetadata="mediaReady" @error="mediaError" />
+          <video ref="media" :src="source" :poster="poster || undefined" :aria-label="title" playsinline preload="metadata"
+            @click="togglePlayback" @loadedmetadata="mediaReady" @error="mediaError" />
           <media-play-button v-if="state?.paused" class="big-play">
             <StudioIcon name="play" />
           </media-play-button>
@@ -280,6 +309,7 @@ video {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  cursor: pointer;
 }
 
 .big-play {

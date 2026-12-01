@@ -110,6 +110,12 @@ export async function saveFigure({ id, data, video, image, expectedUpdatedAt }) 
   }
 }
 
+// Range-capable view URL for progressive playback; the browser fetches only the bytes it needs.
+export function mediaStreamUrl(fileId) {
+  return String(storage.getFileView({ bucketId: appwriteConfig.mediaBucketId, fileId }))
+}
+
+// Fallback for when the browser cannot stream with cookies (e.g. third-party cookies blocked).
 export async function loadMedia(fileId) {
   const params = { bucketId: appwriteConfig.mediaBucketId, fileId }
   const metadata = await storage.getFile(params)

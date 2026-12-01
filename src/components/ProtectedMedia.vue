@@ -1,7 +1,7 @@
 <script setup>
-import { shallowRef, watch } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 import { currentUser } from '../lib/auth.js'
-import { loadMedia } from '../lib/figures.js'
+import { loadMedia, mediaStreamUrl } from '../lib/figures.js'
 import StudioLoader from './StudioLoader.vue'
 import VideoPlayer from './VideoPlayer.vue'
 
@@ -14,10 +14,16 @@ const source = shallowRef('')
 const error = shallowRef('')
 const loading = shallowRef(false)
 const attempt = shallowRef(0)
+const streamFailedFileId = shallowRef('')
+const useBlob = computed(() => props.kind !== 'video' || streamFailedFileId.value === props.fileId)
+
+function onVideoError() {
+  if (!useBlob.value) streamFailedFileId.value = props.fileId
+}
 
 watch(
-  [() => props.fileId, () => currentUser.value?.$id, attempt],
-  async ([fileId, userId], _, onCleanup) => {
+  [() => props.fileId, () => currentUser.value?.$id, () => props.kind, useBlob, attempt],
+  async ([fileId, userId, kind, blobMode], _, onCleanup) => {
     let active = true
     let url = ''
     onCleanup(() => {
@@ -28,6 +34,10 @@ watch(
     error.value = ''
     loading.value = false
     if (!userId || !fileId) return
+    if (kind === 'video' && !blobMode) {
+      source.value = mediaStreamUrl(fileId)
+      return
+    }
     loading.value = true
     try {
       const blob = await loadMedia(fileId)
@@ -54,7 +64,7 @@ watch(
         Riprova
       </button>
     </div>
-    <VideoPlayer v-if="source && kind === 'video'" :key="source" :source="source" :title="title" />
+    <VideoPlayer v-if="source && kind === 'video'" :key="source" :source="source" :title="title" @error="onVideoError" />
     <img v-else-if="source" :src="source" :alt="title" @error="error = 'Impossibile visualizzare questa immagine.'" />
   </div>
 </template>
