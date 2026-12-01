@@ -16,7 +16,7 @@ export function resolveFeatures(env) {
     publicContent: flag(env.VITE_FEATURE_PUBLIC_CONTENT, false),
     // "La mia pratica": dashboard section and personal panel on figure pages.
     practice: flag(env.VITE_FEATURE_PRACTICE, false),
-    // Favorite toggle and the favorites filter inside practice.
+    // Independent favorite toggle and dashboard collection.
     favorites: flag(env.VITE_FEATURE_FAVORITES, true),
     // Offline copies: /offline route and "Salva dettagli offline".
     offline: flag(env.VITE_FEATURE_OFFLINE, true),

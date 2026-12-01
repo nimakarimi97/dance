@@ -9,6 +9,13 @@ test('feature flags accept true and false overrides', () => {
   assert.equal(features.offline, false)
 })
 
+test('favorites can stay enabled while practice is disabled', () => {
+  const features = resolveFeatures({ VITE_FEATURE_PRACTICE: 'false', VITE_FEATURE_FAVORITES: 'true' })
+
+  assert.equal(features.practice, false)
+  assert.equal(features.favorites, true)
+})
+
 test('invalid flag values fall back to the default', () => {
   const features = resolveFeatures({ VITE_FEATURE_FAVORITES: 'yes', VITE_FEATURE_THEME: '0' })
 

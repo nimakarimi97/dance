@@ -177,8 +177,9 @@ function confirmDelete(figure) {
                   }}</RouterLink>
                 <span class="figure-styles"><span class="mobile-dance">{{ dances[figure.danza]?.nome }} · </span>{{
                   styleNames(figure) }}</span>
-                <span class="figure-styles">{{ difficultyLabels[figure.difficulty] || 'Difficoltà non indicata'
-                }}</span>
+                <span v-if="figure.difficulty" class="difficulty-tag" :data-level="figure.difficulty">
+                  <StudioIcon :name="`difficulty-${figure.difficulty}`" />{{ difficultyLabels[figure.difficulty] }}
+                </span>
               </div>
             </div>
           </td>
@@ -490,6 +491,20 @@ function confirmDelete(figure) {
   font-size: 0.875rem;
   overflow-wrap: anywhere;
 }
+
+.difficulty-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: fit-content;
+  color: var(--studio-muted);
+  font-size: 0.8rem;
+}
+
+.difficulty-tag[data-level='beginner'] { color: var(--studio-success); }
+.difficulty-tag[data-level='intermediate'] { color: var(--studio-warning); }
+.difficulty-tag[data-level='advanced'] { color: var(--brand-text); }
+.difficulty-tag :deep(.studio-icon) { width: 1rem; height: 1rem; }
 
 .mobile-dance {
   display: none;

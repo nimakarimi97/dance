@@ -11,9 +11,12 @@ import { canAnimate } from '../lib/motion.js'
 import { figureLocation } from '../lib/route-locations.js'
 import ProtectedMedia from '../components/ProtectedMedia.vue'
 import FigurePractice from '../components/FigurePractice.vue'
+import FavoriteToggle from '../components/FavoriteToggle.vue'
 import VideoPlayer from '../components/VideoPlayer.vue'
+import StudioIcon from '../components/StudioIcon.vue'
 
 const practiceEnabled = isFeatureEnabled('practice')
+const favoritesEnabled = isFeatureEnabled('favorites')
 
 const props = defineProps({
   danza: { type: String, default: '' },
@@ -127,10 +130,10 @@ onBeforeUnmount(() => animationContext?.revert())
 
       <p v-if="currentFigure.aliases?.length">Altri nomi: {{ currentFigure.aliases.join(', ') }}</p>
       <p v-if="currentFigure.description" class="figure-description">{{ currentFigure.description }}</p>
-      <p v-if="currentFigure.difficulty">Difficoltà: {{ {
-        beginner: 'Base', intermediate: 'Intermedia', advanced:
-          'Avanzata'
-      }[currentFigure.difficulty] }}</p>
+      <div v-if="currentFigure.difficulty" class="figure-difficulty" :data-level="currentFigure.difficulty">
+        <StudioIcon :name="`difficulty-${currentFigure.difficulty === 'beginner' ? 'beginner' : currentFigure.difficulty === 'intermediate' ? 'intermediate' : 'advanced'}`" />
+        <span>{{ { beginner: 'Base', intermediate: 'Intermedia', advanced: 'Avanzata' }[currentFigure.difficulty] }}</span>
+      </div>
 
       <div class="player" :class="{ 'player-placeholder': !videoId && !currentFigure.videoFileId }">
         <ProtectedMedia v-if="currentFigure.videoFileId" :file-id="currentFigure.videoFileId" kind="video"
@@ -158,6 +161,8 @@ onBeforeUnmount(() => animationContext?.revert())
       <ProtectedMedia v-if="currentFigure.imageFileId" :file-id="currentFigure.imageFileId" kind="image"
         :title="currentFigure.nome" />
       <FigurePractice v-if="currentUser && practiceEnabled" :key="currentFigure.id" :figure="currentFigure" />
+      <FavoriteToggle v-if="currentUser && favoritesEnabled && !practiceEnabled" :key="currentFigure.id"
+        :figure="currentFigure" />
       <nav class="pager" aria-label="Figure precedenti e successive">
         <RouterLink v-if="previousFigure" :to="figureLocation(previousFigure)"
           class="pager-link">
@@ -192,6 +197,23 @@ onBeforeUnmount(() => animationContext?.revert())
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.figure-difficulty {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block: 0.5rem 1rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--studio-muted, var(--muted));
+  font-weight: 650;
+}
+
+.figure-difficulty[data-level='beginner'] { color: var(--success); }
+.figure-difficulty[data-level='intermediate'] { color: var(--warning); }
+.figure-difficulty[data-level='advanced'] { color: var(--brand-text); }
+.figure-difficulty :deep(.studio-icon) { width: 1.1rem; height: 1.1rem; }
 
 .back {
   display: inline-flex;

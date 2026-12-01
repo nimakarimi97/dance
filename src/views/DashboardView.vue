@@ -14,6 +14,7 @@ import FigureEditor from '../components/FigureEditor.vue'
 import StudioIcon from '../components/StudioIcon.vue'
 import PersonalPractice from '../components/PersonalPractice.vue'
 import DashboardNavigation from '../components/DashboardNavigation.vue'
+import FavoritesPanel from '../components/FavoritesPanel.vue'
 
 const AdminAnalytics = defineAsyncComponent(() => import('../components/AdminAnalytics.vue'))
 const AdminAnalyticsSnapshot = defineAsyncComponent(() => import('../components/AdminAnalyticsSnapshot.vue'))
@@ -49,6 +50,7 @@ const activeSection = shallowRef(defaultSection())
 const sectionTitles = {
   panoramica: 'Panoramica',
   pratica: 'La mia pratica',
+  preferiti: 'I miei preferiti',
   operazioni: 'Import e audit',
   catalogo: 'Catalogo',
   visualizzazioni: 'Statistiche',
@@ -62,6 +64,7 @@ const sectionDescriptions = {
   pratica: favoritesEnabled
     ? 'Preferiti, liste personali e progressi di apprendimento.'
     : 'Liste personali e progressi di apprendimento.',
+  preferiti: 'Le figure che hai salvato con il cuore.',
   operazioni: 'Modifiche massive, importazione con anteprima e audit amministrativo.',
   catalogo: 'Gestisci figure, video e contenuti del catalogo.',
   visualizzazioni: 'Monitora trend e performance delle figure.',
@@ -76,6 +79,7 @@ const sectionDescription = computed(
 const sectionItems = computed(() => {
   const items = [{ id: 'panoramica', label: 'Panoramica', icon: 'grid' }]
   if (practiceEnabled) items.push({ id: 'pratica', label: 'La mia pratica', icon: 'music' })
+  if (favoritesEnabled && !practiceEnabled) items.push({ id: 'preferiti', label: 'Preferiti', icon: 'bookmark' })
   if (catalogEnabled) items.push({ id: 'catalogo', label: isAdmin.value ? 'Catalogo' : 'Esplora figure', icon: 'library' })
   if (isAdmin.value && adminOperationsEnabled) items.push({ id: 'operazioni', label: 'Import e audit', icon: 'edit' })
   if (isAdmin.value && analyticsEnabled) items.push({ id: 'visualizzazioni', label: 'Statistiche', icon: 'video' })
@@ -299,6 +303,8 @@ async function signOutUser() {
 
       <PersonalPractice v-if="activeSection === 'pratica'" ref="personal-practice" :figures="figures"
         :catalog-loading="loading" :catalog-error="error" />
+      <FavoritesPanel v-if="activeSection === 'preferiti'" :figures="figures" :catalog-loading="loading"
+        :catalog-error="error" />
       <AdminAnalytics v-if="isAdmin && activeSection === 'visualizzazioni'" />
       <AdminUserRoles v-if="isSuperAdmin && activeSection === 'utenti'" />
       <AdminFigureOperations v-if="isAdmin && activeSection === 'operazioni'" :figures="figures"
