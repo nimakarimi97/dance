@@ -32,10 +32,10 @@ export function normalizeFigureData(data, { partial = false } = {}) {
   }
   if ('danza' in result && !Object.hasOwn(DANCE_STYLES, result.danza)) invalid('danza', 'Danza non supportata.')
   if ('stili' in data || !partial) {
-    const styles = data.stili
-    if (!Array.isArray(styles) || !styles.length || styles.length > 5
+    const styles = 'stili' in data ? data.stili : []
+    if (!Array.isArray(styles) || styles.length > 5
       || styles.some(style => typeof style !== 'string' || !Object.values(DANCE_STYLES).flat().includes(style))) {
-      invalid('stili', 'Scegli almeno uno stile valido.')
+      invalid('stili', 'Scegli solo stili validi.')
     } else {
       result.stili = [...new Set(styles)]
       if (result.danza && DANCE_STYLES[result.danza] && result.stili.some(style => !DANCE_STYLES[result.danza].includes(style))) {

@@ -24,7 +24,6 @@ const videoKey = shallowRef(0)
 const imageKey = shallowRef(0)
 const saving = shallowRef(false)
 const error = shallowRef('')
-const submitted = shallowRef(false)
 const availableStyles = computed(() => dances[danza.value].stili)
 const dirty = computed(
   () =>
@@ -62,9 +61,8 @@ async function showError(message) {
 
 async function submit() {
   error.value = ''
-  submitted.value = true
-  if (!nome.value.trim() || !stili.value.length) {
-    await showError('Inserisci il nome e scegli almeno uno stile prima di salvare.')
+  if (!nome.value.trim()) {
+    await showError('Inserisci il nome prima di salvare.')
     return
   }
   const parsedYoutubeId = parseYoutubeId(youtubeId.value)
@@ -164,22 +162,17 @@ function fileSize(file) {
                 </option>
               </select>
             </label>
-            <fieldset class="style-choices"
-              :aria-describedby="submitted && !stili.length ? 'styles-error' : 'styles-hint'">
-              <legend>Stili</legend>
+            <fieldset class="style-choices" aria-describedby="styles-hint">
+              <legend>Stili <span>Facoltativi</span></legend>
               <p id="styles-hint" class="field-hint">
-                Scegli almeno uno stile per questa figura.
+                Puoi associare uno o più stili a questa figura.
               </p>
               <div class="style-options">
                 <label v-for="style in availableStyles" :key="style.id" class="style-option"
                   :class="{ checked: stili.includes(style.id) }">
-                  <input v-model="stili" type="checkbox" :value="style.id"
-                    :aria-invalid="submitted && !stili.length" /><span>{{ style.nome }}</span>
+                  <input v-model="stili" type="checkbox" :value="style.id" /><span>{{ style.nome }}</span>
                 </label>
               </div>
-              <p v-if="submitted && !stili.length" id="styles-error" class="field-error">
-                Seleziona almeno uno stile.
-              </p>
             </fieldset>
             <div class="editor-privacy">
               <StudioIcon name="shield" />
@@ -438,6 +431,12 @@ function fileSize(file) {
   padding: 0;
   font-size: 0.875rem;
   font-weight: 600;
+}
+
+.style-choices legend span {
+  margin-left: 0.35rem;
+  color: var(--studio-muted);
+  font-weight: 400;
 }
 
 .field-hint {

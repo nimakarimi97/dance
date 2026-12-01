@@ -37,7 +37,9 @@ function fixture(overrides = {}) {
 test('schema normalizes optional metadata and preserves absent patch fields', () => {
   assert.deepEqual(normalizeFigureData({ nome: ' New ' }, { partial: true }), { nome: 'New' })
   assert.deepEqual(normalizeFigureData({ ...data, aliases: [' Other ', 'Other'], difficulty: null }), { ...data, nome: 'Enchufla', aliases: ['Other'], difficulty: null })
-  for (const patch of [{ aliases: Array(21).fill('a') }, { aliases: ['a'.repeat(101)] }, { aliases: [1] }, { description: 'a'.repeat(4001) }, { difficulty: 'expert' }, { notes: 'private' }, { danza: 'bachata', stili: ['cubana'] }]) {
+  assert.deepEqual(normalizeFigureData({ nome: 'No style', danza: 'bachata' }), { nome: 'No style', danza: 'bachata', stili: [] })
+  assert.deepEqual(normalizeFigureData({ ...data, stili: [] }), { ...data, nome: 'Enchufla', stili: [] })
+  for (const patch of [{ stili: null }, { aliases: Array(21).fill('a') }, { aliases: ['a'.repeat(101)] }, { aliases: [1] }, { description: 'a'.repeat(4001) }, { difficulty: 'expert' }, { notes: 'private' }, { danza: 'bachata', stili: ['cubana'] }]) {
     assert.throws(() => normalizeFigureData(patch, { partial: true }))
   }
   assert.equal(validateFigureRows([{ id: 'one', data: { nome: 'x' } }, { id: 'one', data: { nome: 'y' } }]).errors[0].index, 1)
