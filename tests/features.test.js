@@ -20,7 +20,7 @@ test('invalid flag values fall back to the default', () => {
   const features = resolveFeatures({ VITE_FEATURE_FAVORITES: 'yes', VITE_FEATURE_THEME: '0' })
 
   assert.equal(features.favorites, true)
-  assert.equal(features.theme, true)
+  assert.equal(features.theme, false)
 })
 
 test('dashboard stays off when authentication is disabled', () => {

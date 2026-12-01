@@ -21,7 +21,7 @@ export function resolveFeatures(env) {
     // Offline copies: /offline route and "Salva dettagli offline".
     offline: flag(env.VITE_FEATURE_OFFLINE, true),
     installGuide: flag(env.VITE_FEATURE_INSTALL_GUIDE, true),
-    theme: flag(env.VITE_FEATURE_THEME, true),
+    theme: flag(env.VITE_FEATURE_THEME, false),
     // Dashboard catalog section.
     catalog: flag(env.VITE_FEATURE_CATALOG, true),
     // Admin create/edit actions in the catalog.
