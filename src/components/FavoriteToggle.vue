@@ -34,6 +34,7 @@ async function toggle() {
   const next = !favorite.value
   busy.value = true
   error.value = ''
+  favorite.value = next
   try {
     const result = await practiceRequest('save-figure', {
       figureId: props.figure.id,
@@ -42,9 +43,11 @@ async function toggle() {
       notes: record?.notes || '',
     })
     record = result.record
-    favorite.value = next
   } catch (cause) {
+    favorite.value = !next
     error.value = cause.message
+      ? `Non è stato possibile aggiornare i preferiti. ${cause.message}`
+      : 'Non è stato possibile aggiornare i preferiti. Controlla la connessione e riprova.'
   } finally {
     busy.value = false
   }
@@ -62,8 +65,7 @@ async function toggle() {
 
     </button>
     <p v-if="error" role="alert">{{ error }}</p>
-    <p v-else-if="loading || busy" role="status">{{ loading ? 'Caricamento dei preferiti…' : 'Aggiornamento preferiti…'
-      }}</p>
+    <p v-else-if="loading" role="status">Caricamento dei preferiti…</p>
   </div>
 </template>
 
