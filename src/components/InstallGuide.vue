@@ -48,7 +48,7 @@ const guides = {
   'android-samsung': {
     title: 'Android con Samsung Internet',
     steps: [
-      'Tocca l’icona del menu (☰) in basso.',
+      'Tocca l’icona del menu (⋮) in basso.',
       'Tocca "Aggiungi pagina a", poi "Schermata Home".',
       'Conferma con "Aggiungi".',
     ],
