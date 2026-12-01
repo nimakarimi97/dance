@@ -73,6 +73,14 @@ onMounted(async () => {
       delay: 0.7,
       clearProps: 'transform,opacity',
     })
+    gsap.from('.analytics-credit', {
+      opacity: 0,
+      y: 16,
+      duration: 0.7,
+      ease: 'power2.out',
+      delay: 1.1,
+      clearProps: 'transform,opacity',
+    })
   }, root.value)
 })
 
