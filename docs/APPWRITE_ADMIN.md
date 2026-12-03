@@ -167,6 +167,12 @@ authenticated admin save/import and its audit, plus an audited role change using
 an authorized superadmin in staging. Local tests cover those paths but do not
 replace this authenticated deployment check.
 
+## Reading the activity charts
+
+In the activity trend and the seven-day overview, pink identifies page visits,
+blue identifies clicks, and gold identifies admin actions. Click a legend entry
+on the full statistics page to show or hide that chart series or event category.
+
 ## Contracts
 
 All actions are POST JSON via synchronous authenticated Function executions.

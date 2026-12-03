@@ -19,6 +19,7 @@ import { buildEventTimeline, summarizeFavorites, summarizeViews } from '../lib/a
 import { listAnalyticsEvents } from '../lib/figures.js'
 import { listFavoriteStats, listUserUsageStats } from '../lib/admin-api.js'
 import { isDarkMode } from '../lib/theme.js'
+import StudioIcon from './StudioIcon.vue'
 import StudioLoader from './StudioLoader.vue'
 
 ChartJS.register(
@@ -148,6 +149,17 @@ const eventBreakdownData = computed(() => ({
   }],
 }))
 
+function legendLabels() {
+  return {
+    color: chartColors.value.text,
+    font: { size: 13 },
+    usePointStyle: true,
+    boxWidth: 13,
+    boxHeight: 6,
+    padding: 16,
+  }
+}
+
 const trendOptions = computed(() => ({
   responsive: true,
   maintainAspectRatio: false,
@@ -157,7 +169,7 @@ const trendOptions = computed(() => ({
     legend: {
       display: true,
       position: 'bottom',
-      labels: { color: chartColors.value.text, usePointStyle: true, boxWidth: 7, padding: 18 },
+      labels: { ...legendLabels(), pointStyle: 'line' },
     },
     tooltip: {
       displayColors: false,
@@ -188,7 +200,7 @@ const eventBreakdownOptions = computed(() => ({
   plugins: {
     legend: {
       position: 'bottom',
-      labels: { color: chartColors.value.text, usePointStyle: true, boxWidth: 8, padding: 14 },
+      labels: legendLabels(),
     },
     tooltip: { displayColors: false },
   },
@@ -325,7 +337,7 @@ onMounted(load)
         <article class="kpi-card">
           <span class="kpi-icon kpi-icon-cyan" aria-hidden="true">
             <svg viewBox="0 0 24 24">
-              <path d="M5 12h14M13 6l6 6-6 6" />
+              <path d="m6 3 13 9-6 1-3 6L6 3Zm7 10 4 7" />
             </svg>
           </span>
           <p>Click nel periodo</p>
@@ -345,9 +357,7 @@ onMounted(load)
         </article>
         <article class="kpi-card">
           <span class="kpi-icon kpi-icon-gold" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <path d="M12 3v18m6-14H9a3 3 0 0 0 0 6h6a3 3 0 0 1 0 6H6" />
-            </svg>
+            <StudioIcon name="shield" />
           </span>
           <p>Azioni amministrative</p>
           <strong>{{ number(stats.adminActions) }}</strong>
@@ -356,7 +366,7 @@ onMounted(load)
         <article class="kpi-card">
           <span class="kpi-icon kpi-icon-rose" aria-hidden="true">
             <svg viewBox="0 0 24 24">
-              <path d="M12 3v18m6-14H9a3 3 0 0 0 0 6h6a3 3 0 0 1 0 6H6" />
+              <path d="M3 3l18 18M10 5.2a10.8 10.8 0 0 1 11 6.8 11 11 0 0 1-2.3 3.5M6.2 6.8A11 11 0 0 0 3 12a10.8 10.8 0 0 0 12.8 6.3" />
             </svg>
           </span>
           <p>Figure mai aperte</p>
@@ -751,7 +761,7 @@ onMounted(load)
 }
 
 .kpi-card p {
-  margin: 1rem 0 0.15rem;
+  margin: 1.15rem 0 0.15rem;
   color: var(--analytics-muted);
   font-size: 0.9rem;
 }
@@ -996,7 +1006,7 @@ onMounted(load)
   }
 
   .kpi-card p {
-    margin-top: 0.75rem;
+    margin-top: 0.9rem;
     font-size: 0.82rem;
   }
 

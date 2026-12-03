@@ -226,17 +226,22 @@ onMounted(load)
 .snapshot-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem 0.8rem;
+  gap: 0.5rem 1rem;
   color: var(--studio-muted);
   font-size: 0.875rem;
 }
 
+.snapshot-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
 .snapshot-legend span::before {
   content: '';
-  display: inline-block;
+  flex: 0 0 auto;
   width: 0.45rem;
   height: 0.45rem;
-  margin-right: 0.35rem;
   border-radius: 50%;
   background: currentColor;
 }
