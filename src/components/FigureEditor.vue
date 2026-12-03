@@ -7,6 +7,11 @@ import { parseYoutubeId } from '../lib/youtube.js'
 import StudioIcon from './StudioIcon.vue'
 import { difficultyLabels } from '../lib/catalog.js'
 
+const danceIcons = {
+  salsa: 'url("/dance-icons/salsa-couple.svg")',
+  bachata: 'url("/dance-icons/bachata-embrace.svg")',
+}
+
 const props = defineProps({ figure: { type: Object, default: null } })
 const emit = defineEmits(['close', 'saved'])
 const dialog = useTemplateRef('dialog')
@@ -115,11 +120,14 @@ function fileSize(file) {
 </script>
 
 <template>
-  <dialog ref="dialog" class="figure-editor" aria-labelledby="editor-title" aria-describedby="editor-description"
-    @cancel.prevent="requestClose">
+  <dialog ref="dialog" class="figure-editor" :data-dance="danza" aria-labelledby="editor-title"
+    aria-describedby="editor-description" @cancel.prevent="requestClose">
     <form class="editor-form" @submit.prevent="submit">
       <header class="editor-header">
-        <div>
+        <span class="editor-emblem" aria-hidden="true">
+          <StudioIcon :name="figure ? 'edit' : 'plus'" />
+        </span>
+        <div class="editor-heading">
           <p>{{ figure ? 'Modifica il repertorio' : 'Amplia il repertorio' }}</p>
           <h2 id="editor-title">{{ figure ? 'Modifica figura' : 'Nuova figura' }}</h2>
         </div>
@@ -140,6 +148,46 @@ function fileSize(file) {
               <input v-model="nome" name="figureName" placeholder="Ad esempio, Enchufla" maxlength="255"
                 autocomplete="off" required autofocus />
             </label>
+            <fieldset class="choice-group">
+              <legend>Danza</legend>
+              <div class="choice-grid">
+                <label v-for="dance in dances" :key="dance.id" class="choice-card dance-option" :data-dance="dance.id">
+                  <input v-model="danza" class="visually-hidden" type="radio" name="dance" :value="dance.id" />
+                  <span class="dance-icon" :style="{ '--dance-icon': danceIcons[dance.id] }" aria-hidden="true"></span>
+                  <span>{{ dance.nome }}</span>
+                  <StudioIcon name="check" class="choice-check" />
+                </label>
+              </div>
+            </fieldset>
+            <fieldset class="choice-group style-choices" aria-describedby="styles-hint">
+              <legend>Stili <span>Facoltativi</span></legend>
+              <p id="styles-hint" class="field-hint">
+                Puoi scegliere uno o più stili di {{ dances[danza].nome }}.
+              </p>
+              <div class="style-options">
+                <label v-for="style in availableStyles" :key="style.id" class="style-option">
+                  <input v-model="stili" type="checkbox" :value="style.id" /><span>{{ style.nome }}</span>
+                </label>
+              </div>
+            </fieldset>
+            <fieldset class="choice-group difficulty-choices">
+              <legend>Difficoltà</legend>
+              <div class="choice-grid">
+                <label v-for="(label, value) in difficultyLabels" :key="value" class="choice-card difficulty-option"
+                  :data-level="value">
+                  <input v-model="difficulty" class="visually-hidden" type="radio" name="difficulty" :value="value" />
+                  <StudioIcon :name="`difficulty-${value}`" class="level-icon" />
+                  <span>{{ label }}</span>
+                  <StudioIcon name="check" class="choice-check" />
+                </label>
+                <label class="choice-card difficulty-option">
+                  <input v-model="difficulty" class="visually-hidden" type="radio" name="difficulty" value="" />
+                  <span class="unset-icon" aria-hidden="true">—</span>
+                  <span>Non indicata</span>
+                  <StudioIcon name="check" class="choice-check" />
+                </label>
+              </div>
+            </fieldset>
             <label class="field">Nomi alternativi
               <textarea v-model="aliases" name="aliases" rows="3"
                 placeholder="Un nome per riga, ad esempio settanta per 70" aria-describedby="aliases-hint" />
@@ -149,31 +197,6 @@ function fileSize(file) {
             <label class="field">Descrizione
               <textarea v-model="description" name="description" rows="4" maxlength="4000" />
             </label>
-            <label class="field">Difficoltà
-              <select v-model="difficulty" name="difficulty">
-                <option value="">Non indicata</option>
-                <option v-for="(label, value) in difficultyLabels" :key="value" :value="value">{{ label }}</option>
-              </select>
-            </label>
-            <label class="field">Danza
-              <select v-model="danza" name="dance">
-                <option v-for="dance in dances" :key="dance.id" :value="dance.id">
-                  {{ dance.nome }}
-                </option>
-              </select>
-            </label>
-            <fieldset class="style-choices" aria-describedby="styles-hint">
-              <legend>Stili <span>Facoltativi</span></legend>
-              <p id="styles-hint" class="field-hint">
-                Puoi associare uno o più stili a questa figura.
-              </p>
-              <div class="style-options">
-                <label v-for="style in availableStyles" :key="style.id" class="style-option"
-                  :class="{ checked: stili.includes(style.id) }">
-                  <input v-model="stili" type="checkbox" :value="style.id" /><span>{{ style.nome }}</span>
-                </label>
-              </div>
-            </fieldset>
             <div class="editor-privacy">
               <StudioIcon name="shield" />
               <div>
@@ -253,6 +276,9 @@ function fileSize(file) {
 
 <style scoped>
 .figure-editor {
+  --editor-tint: color-mix(in srgb, var(--accent-text) 9%, var(--studio-panel));
+  --editor-line: color-mix(in srgb, var(--accent-text) 42%, var(--studio-line));
+
   width: min(920px, calc(100% - 3rem));
   max-width: none;
   max-height: calc(100dvh - 3rem);
@@ -279,10 +305,26 @@ function fileSize(file) {
 .editor-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 1rem;
   padding: 1.5rem 1.75rem;
   border-bottom: 1px solid var(--studio-line);
+  background: linear-gradient(115deg, var(--editor-tint), var(--studio-panel) 65%);
+}
+
+.editor-emblem {
+  display: grid;
+  place-items: center;
+  flex: 0 0 3rem;
+  height: 3rem;
+  border: 1px solid var(--editor-line);
+  border-radius: 14px;
+  background: var(--editor-tint);
+  color: var(--accent-text);
+}
+
+.editor-heading {
+  flex: 1;
+  min-width: 0;
 }
 
 .editor-header p {
@@ -356,7 +398,7 @@ function fileSize(file) {
 }
 
 .editor-fields h3 .studio-icon {
-  color: var(--brand-text);
+  color: var(--accent-text);
   width: 1.1rem;
   height: 1.1rem;
 }
@@ -384,8 +426,7 @@ function fileSize(file) {
 }
 
 .field>input,
-.field>textarea,
-.field>select {
+.field>textarea {
   width: 100%;
   min-width: 0;
   min-height: 3rem;
@@ -403,14 +444,13 @@ function fileSize(file) {
   resize: vertical;
 }
 
-.field input::placeholder {
+.field :is(input, textarea)::placeholder {
   color: var(--studio-muted);
   font-size: 0.875rem;
 }
 
-.field input:hover,
-.field select:hover {
-  border-color: var(--studio-muted);
+.field :is(input, textarea):hover {
+  border-color: var(--accent-text);
 }
 
 .required-note {
@@ -420,17 +460,98 @@ function fileSize(file) {
   font-weight: 400;
 }
 
-.style-choices {
+.choice-group {
   padding: 0;
-  margin: 1.5rem 0;
+  margin: 0 0 1.25rem;
   border: 0;
   min-width: 0;
 }
 
-.style-choices legend {
+.choice-group legend {
   padding: 0;
+  margin-bottom: 0.5rem;
   font-size: 0.875rem;
   font-weight: 600;
+}
+
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.choice-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--touch);
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--studio-line);
+  border-radius: 10px;
+  background: var(--studio-bg);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.choice-card:hover,
+.style-option:hover {
+  border-color: var(--accent-text);
+}
+
+.choice-card:has(:focus-visible),
+.style-option:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.choice-card:has(:checked) {
+  border-color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent-text) 9%, var(--studio-panel));
+  box-shadow: inset 0 0 0 1px var(--accent-text);
+}
+
+.dance-option {
+  min-height: 3.35rem;
+}
+
+.dance-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: 0 0 auto;
+  color: var(--accent-text);
+  background: currentColor;
+  mask: var(--dance-icon) center / contain no-repeat;
+}
+
+.choice-card .choice-check {
+  width: 0.85rem;
+  height: 0.85rem;
+  margin-left: auto;
+  color: var(--accent-text);
+  visibility: hidden;
+}
+
+.choice-card:has(:checked) .choice-check {
+  visibility: visible;
+}
+
+.difficulty-option[data-level='beginner'] { --level-color: var(--studio-success); }
+.difficulty-option[data-level='intermediate'] { --level-color: var(--studio-warning); }
+.difficulty-option[data-level='advanced'] { --level-color: var(--brand-text); }
+
+.difficulty-option .level-icon,
+.unset-icon {
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 auto;
+  color: var(--level-color, var(--studio-muted));
+}
+
+.unset-icon {
+  line-height: 1rem;
+  text-align: center;
 }
 
 .style-choices legend span {
@@ -447,8 +568,21 @@ function fileSize(file) {
   font-weight: 400;
 }
 
+.style-choices {
+  padding: 0.65rem 0.8rem 0.8rem;
+  border: 1px solid var(--editor-line);
+  border-radius: 12px;
+  background: var(--editor-tint);
+}
+
+.style-choices legend {
+  padding-inline: 0.25rem;
+  margin-bottom: 0;
+  color: var(--accent-text);
+}
+
 .style-choices>.field-hint {
-  margin: 0.45rem 0 0.75rem;
+  margin: 0 0 0.65rem;
 }
 
 .style-options {
@@ -464,28 +598,26 @@ function fileSize(file) {
   min-height: 2.85rem;
   padding: 0.5rem 0.7rem;
   border: 1px solid var(--studio-line);
-  border-radius: 8px;
+  border-radius: 999px;
   font-size: 0.875rem;
   cursor: pointer;
-  background: var(--studio-bg);
+  background: var(--studio-panel);
 }
 
-.style-option.checked {
-  border-color: var(--studio-accent);
-  background: var(--studio-accent-soft);
-  color: var(--brand-text);
+.style-option:has(:checked) {
+  border-color: var(--accent-text);
+  color: var(--accent-text);
 }
 
 .style-option input {
   width: 1rem;
   height: 1rem;
   margin: 0;
-  accent-color: var(--studio-accent);
+  accent-color: var(--accent);
 }
 
-.field-error {
-  color: var(--studio-warning);
-  font-size: 0.875rem;
+.style-option input:focus-visible {
+  outline: none;
 }
 
 .editor-privacy {
@@ -499,7 +631,7 @@ function fileSize(file) {
 }
 
 .editor-privacy>.studio-icon {
-  color: var(--brand-text);
+  color: var(--accent-text);
   width: 1.1rem;
   height: 1.1rem;
   margin-top: 0.1rem;
@@ -539,17 +671,17 @@ function fileSize(file) {
 
 .upload-tile:hover,
 .upload-tile:focus-within {
-  border-color: var(--studio-accent);
-  background: var(--studio-accent-soft);
+  border-color: var(--accent-text);
+  background: var(--editor-tint);
 }
 
 .upload-tile:focus-within {
-  outline: 3px solid var(--studio-accent);
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 
 .upload-tile>.studio-icon {
-  color: var(--brand-text);
+  color: var(--accent-text);
   margin-block: 0.1rem 0.3rem;
 }
 
