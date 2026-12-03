@@ -2,36 +2,47 @@
 import { gsap } from 'gsap'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { findDance, getFiguresForDance, useFigureCatalog } from '../data/danze.js'
-import { currentUser } from '../lib/auth.js'
-import { ANALYTICS_EVENTS } from '../lib/analytics.js'
+import FavoriteToggle from '../components/FavoriteToggle.vue'
+import StudioIcon from '../components/StudioIcon.vue'
 import StudioLoader from '../components/StudioLoader.vue'
+import { findDance, getFiguresForDance, useFigureCatalog } from '../data/danze.js'
+import { ANALYTICS_EVENTS } from '../lib/analytics.js'
+import { currentUser } from '../lib/auth.js'
+import { catalogOptions, difficultyLabels, filterCatalog } from '../lib/catalog.js'
 import { recordAnalyticsEvent } from '../lib/figures.js'
 import { canAnimate } from '../lib/motion.js'
-import { catalogOptions, difficultyLabels, filterCatalog } from '../lib/catalog.js'
-import StudioIcon from '../components/StudioIcon.vue'
-import FavoriteToggle from '../components/FavoriteToggle.vue'
-import { usePersonalCatalog } from '../lib/personal-catalog.js'
 import { isOnline } from '../lib/online.js'
+import { usePersonalCatalog } from '../lib/personal-catalog.js'
 import { figureLocation } from '../lib/route-locations.js'
 
-const props = defineProps({ danza: { type: String, required: true } })
+const props = defineProps({
+  danza: { type: String, required: true },
+})
 const route = useRoute()
 const router = useRouter()
 const { loading, error, retry } = useFigureCatalog()
 const {
-  favoriteIds, practicedIds, favoritesAvailable, practiceAvailable,
-  loading: personalLoading, error: personalError, load: loadPersonal, isReady,
+  favoriteIds,
+  practicedIds,
+  favoritesAvailable,
+  practiceAvailable,
+  loading: personalLoading,
+  error: personalError,
+  load: loadPersonal,
+  isReady,
 } = usePersonalCatalog()
 const options = computed(() => catalogOptions(route.query, {
-  favorites: favoritesAvailable.value, practice: practiceAvailable.value,
+  favorites: favoritesAvailable.value,
+  practice: practiceAvailable.value,
 }))
 
 const dance = computed(() => findDance(props.danza))
 const danceFigures = computed(() => getFiguresForDance(props.danza))
 
 const activeStyle = computed(() => options.value.style)
-const searchText = ref(typeof route.query.q === 'string' ? route.query.q : '')
+const searchText = ref(typeof route.query.q === 'string'
+  ? route.query.q
+  : '')
 const difficulty = computed(() => options.value.difficulty)
 const sort = computed(() => options.value.sort)
 const personal = computed(() => options.value.personal)
@@ -40,22 +51,29 @@ const resultsReady = computed(() => !loading.value && !error.value && isReady(pe
 const hasFilters = computed(() => Boolean(activeStyle.value || searchText.value.trim() || difficulty.value || sort.value !== 'newest' || personal.value))
 
 const filteredFigures = computed(() => filterCatalog(danceFigures.value, {
-  ...options.value, video: 'all', dance: props.danza, search: searchText.value,
-  favoriteIds: favoriteIds.value, practicedIds: practicedIds.value,
+  ...options.value,
+  video: 'all',
+  dance: props.danza,
+  search: searchText.value,
+  favoriteIds: favoriteIds.value,
+  practicedIds: practicedIds.value,
 }))
 
 const countLabel = computed(() => {
   const n = filteredFigures.value.length
-  return `${n} ${n === 1 ? 'figura' : 'figure'}`
+  return `${n} ${n === 1
+    ? 'figura'
+    : 'figure'}`
 })
 
 function styleName(id) {
-  return dance.value?.stili.find((style) => style.id === id)?.nome
+  return dance.value?.stili.find(style => style.id === id)?.nome
 }
 
 function trackFigureClick(figureId) {
   const userId = currentUser.value?.$id
-  if (!userId) return
+  if (!userId)
+    return
   recordAnalyticsEvent({
     eventType: ANALYTICS_EVENTS.FIGURE_CARD_CLICK,
     figureId,
@@ -65,15 +83,23 @@ function trackFigureClick(figureId) {
 }
 
 function updateQuery(patch) {
-  const query = { ...route.query, ...patch }
+  const query = {
+    ...route.query,
+    ...patch,
+  }
   Object.keys(query).forEach((k) => {
-    if (!query[k]) delete query[k]
+    if (!query[k])
+      delete query[k]
   })
   router.replace({ query })
 }
 
 function selectStyle(id) {
-  updateQuery({ stile: activeStyle.value === id ? undefined : id })
+  updateQuery({
+    stile: activeStyle.value === id
+      ? undefined
+      : id,
+  })
 }
 
 let searchTimer = null
@@ -85,11 +111,20 @@ function onSearch() {
 function resetFilters() {
   clearTimeout(searchTimer)
   searchText.value = ''
-  updateQuery({ stile: undefined, q: undefined, difficolta: undefined, video: undefined, ordine: undefined, personali: undefined })
+  updateQuery({
+    stile: undefined,
+    q: undefined,
+    difficolta: undefined,
+    video: undefined,
+    ordine: undefined,
+    personali: undefined,
+  })
 }
 
-watch(() => route.query.q, value => {
-  searchText.value = typeof value === 'string' ? value : ''
+watch(() => route.query.q, (value) => {
+  searchText.value = typeof value === 'string'
+    ? value
+    : ''
 })
 
 // The same component instance is reused when switching dance, so resync the search box.
@@ -97,7 +132,9 @@ watch(
   () => props.danza,
   () => {
     clearTimeout(searchTimer)
-    searchText.value = typeof route.query.q === 'string' ? route.query.q : ''
+    searchText.value = typeof route.query.q === 'string'
+      ? route.query.q
+      : ''
   },
 )
 
@@ -105,19 +142,35 @@ const root = ref(null)
 let animationContext = null
 
 function animateGrid() {
-  if (!canAnimate() || !root.value?.querySelector('.figure-item')) return
+  if (!canAnimate() || !root.value?.querySelector('.figure-item'))
+    return
   gsap.fromTo(
     '.figure-item',
     { opacity: 0, y: 30, scale: 0.96 },
-    { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: 'power3.out', stagger: 0.05, clearProps: 'transform,opacity' },
+    {
+      opacity: 1,
+      y: 0,
+      scale: 1,
+      duration: 0.5,
+      ease: 'power3.out',
+      stagger: 0.05,
+      clearProps: 'transform,opacity',
+    },
   )
 }
 
 onMounted(async () => {
   await nextTick()
-  if (!canAnimate()) return
+  if (!canAnimate())
+    return
   animationContext = gsap.context(() => {
-    gsap.from('.danza-header > *', { opacity: 0, y: 24, duration: 0.7, stagger: 0.1, ease: 'power3.out' })
+    gsap.from('.danza-header > *', {
+      opacity: 0,
+      y: 24,
+      duration: 0.7,
+      stagger: 0.1,
+      ease: 'power3.out',
+    })
     gsap.from('.controls > *', {
       opacity: 0,
       y: 16,
@@ -132,7 +185,7 @@ onMounted(async () => {
 
 // Replay the entrance only when the visible set changes, not on every keystroke.
 watch(
-  () => filteredFigures.value.map((figure) => figure.id).join(),
+  () => filteredFigures.value.map(figure => figure.id).join(),
   async () => {
     await nextTick()
     animateGrid()
@@ -149,22 +202,30 @@ onBeforeUnmount(() => {
   <main ref="root" class="danza container" :data-dance="danza">
     <template v-if="dance">
       <header class="danza-header">
-        <h1 class="danza-title script">{{ dance.nome }}</h1>
-        <p class="danza-desc">{{ dance.descrizione }}</p>
+        <h1 class="danza-title script">
+          {{ dance.nome }}
+        </h1>
+        <p class="danza-desc">
+          {{ dance.descrizione }}
+        </p>
       </header>
 
       <div class="controls">
         <label class="search">
           <span class="visually-hidden">Cerca una figura</span>
           <StudioIcon name="search" aria-hidden="true" />
-          <input v-model="searchText" type="search" name="figura" autocomplete="off" enterkeyhint="search"
-            placeholder="Cerca, ad esempio Enchufla…" @input="onSearch" />
+          <input
+            v-model="searchText" type="search" name="figura" autocomplete="off" enterkeyhint="search"
+            placeholder="Cerca, ad esempio Enchufla…" @input="onSearch"
+          >
         </label>
 
         <div class="stili" role="group" aria-label="Filtra per stile">
-          <button v-for="style in dance.stili" :key="style.id" type="button" class="chip"
+          <button
+            v-for="style in dance.stili" :key="style.id" type="button" class="chip"
             :class="{ active: activeStyle === style.id }" :aria-pressed="activeStyle === style.id"
-            @click="selectStyle(style.id)">
+            @click="selectStyle(style.id)"
+          >
             {{ style.nome }}
           </button>
         </div>
@@ -204,9 +265,13 @@ onBeforeUnmount(() => {
 
       <div v-if="personalError" class="personal-feedback" role="alert">
         <p>{{ personalError }}</p>
-        <button type="button" class="btn" :disabled="personalLoading || !isOnline" @click="loadPersonal(true)">Riprova</button>
+        <button type="button" class="btn" :disabled="personalLoading || !isOnline" @click="loadPersonal(true)">
+          Riprova
+        </button>
       </div>
-      <p v-if="personalRequired && personalLoading" role="status">Caricamento delle tue figure…</p>
+      <p v-if="personalRequired && personalLoading" role="status">
+        Caricamento delle tue figure…
+      </p>
       <StudioLoader v-if="loading" label="Caricamento figure…" hide-label />
 
       <section v-else-if="error" class="state" role="alert">
@@ -216,15 +281,21 @@ onBeforeUnmount(() => {
         </button>
       </section>
       <div v-else-if="resultsReady" class="result-summary">
-        <p class="count" role="status">{{ countLabel }}</p>
-        <button v-if="hasFilters" type="button" class="reset-filters" @click="resetFilters">Rimuovi filtri</button>
+        <p class="count" role="status">
+          {{ countLabel }}
+        </p>
+        <button v-if="hasFilters" type="button" class="reset-filters" @click="resetFilters">
+          Rimuovi filtri
+        </button>
       </div>
 
       <ul v-if="resultsReady && filteredFigures.length" class="grid">
         <li v-for="figure in filteredFigures" :key="figure.id" class="figure-item">
-          <RouterLink :to="figureLocation(figure, { ...route.query, q: searchText.trim(), origine: 'danza' })" class="figura-card"
+          <RouterLink
+            :to="figureLocation(figure, { ...route.query, q: searchText.trim(), origine: 'danza' })" class="figura-card"
             :class="{ 'has-bookmark': favoritesAvailable }"
-            @click="trackFigureClick(figure.id)">
+            @click="trackFigureClick(figure.id)"
+          >
             <span class="figura-nome">{{ figure.nome }}</span>
             <span class="figura-metadata">
               <span v-if="difficultyLabels[figure.difficulty]" class="difficulty-tag" :data-level="figure.difficulty">
@@ -241,7 +312,9 @@ onBeforeUnmount(() => {
       </ul>
 
       <section v-else-if="resultsReady" class="state">
-        <h2 class="script">Nessuna figura trovata</h2>
+        <h2 class="script">
+          Nessuna figura trovata
+        </h2>
         <p>Prova con un altro nome oppure togli i filtri per vedere tutte le figure di {{ dance.nome }}.</p>
         <button v-if="hasFilters" type="button" class="btn btn-primary" @click="resetFilters">
           Mostra tutte le figure
@@ -250,7 +323,9 @@ onBeforeUnmount(() => {
     </template>
 
     <section v-else class="state">
-      <h1 class="script">Danza non trovata</h1>
+      <h1 class="script">
+        Danza non trovata
+      </h1>
       <p>Questa danza non esiste. Scegline una dalla home.</p>
       <RouterLink to="/" class="btn btn-primary">Torna alla home</RouterLink>
     </section>
@@ -356,7 +431,7 @@ onBeforeUnmount(() => {
   align-items: center;
 }
 
-.search>.studio-icon {
+.search > .studio-icon {
   position: absolute;
   left: 1rem;
   width: 1.1rem;
@@ -390,10 +465,22 @@ onBeforeUnmount(() => {
   margin: 1rem 0 0.75rem;
 }
 
-.result-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.result-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
 .reset-filters {
-  min-height: 44px; padding: 0.5rem; border: 0; background: none;
-  color: var(--brand-text); font: inherit; font-size: 0.85rem; cursor: pointer;
+  min-height: 44px;
+  padding: 0.5rem;
+  border: 0;
+  background: none;
+  color: var(--brand-text);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
 }
 
 .grid {
@@ -405,8 +492,15 @@ onBeforeUnmount(() => {
   gap: 0.85rem;
 }
 
-.figure-item { position: relative; min-width: 0; }
-.card-bookmark { position: absolute; top: 0.75rem; right: 0.75rem; }
+.figure-item {
+  position: relative;
+  min-width: 0;
+}
+.card-bookmark {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+}
 
 .figura-card {
   display: flex;
@@ -424,12 +518,15 @@ onBeforeUnmount(() => {
     border-color 0.2s;
 }
 
-.figure-item:hover .figura-card, .figure-item:focus-within .figura-card {
+.figure-item:hover .figura-card,
+.figure-item:focus-within .figura-card {
   background: var(--ink-3);
   border-color: var(--accent-text);
 }
 
-.has-bookmark .figura-nome { padding-right: 2.9rem; }
+.has-bookmark .figura-nome {
+  padding-right: 2.9rem;
+}
 
 .figura-nome {
   font-family: 'Caveat', cursive;
@@ -447,19 +544,38 @@ onBeforeUnmount(() => {
   align-items: center;
 }
 
-.figura-metadata .tag { font-size: 0.75rem; padding: 0.2rem 0.55rem; }
+.figura-metadata .tag {
+  font-size: 0.75rem;
+  padding: 0.2rem 0.55rem;
+}
 .difficulty-tag {
   --level: var(--muted);
-  display: inline-flex; align-items: center; gap: 0.3rem;
-  padding: 0.25rem 0.6rem; border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
   background: color-mix(in srgb, var(--level) 12%, transparent);
-  color: var(--level); font-size: 0.75rem; font-weight: 650;
+  color: var(--level);
+  font-size: 0.75rem;
+  font-weight: 650;
 }
-.difficulty-tag[data-level='beginner'] { --level: var(--success); }
-.difficulty-tag[data-level='intermediate'] { --level: var(--warning); }
-.difficulty-tag[data-level='advanced'] { --level: var(--brand-text); }
-.difficulty-tag :deep(.studio-icon) { width: 0.9rem; height: 0.9rem; }
-.personal-feedback { margin-block: 1rem; }
+.difficulty-tag[data-level='beginner'] {
+  --level: var(--success);
+}
+.difficulty-tag[data-level='intermediate'] {
+  --level: var(--warning);
+}
+.difficulty-tag[data-level='advanced'] {
+  --level: var(--brand-text);
+}
+.difficulty-tag :deep(.studio-icon) {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+.personal-feedback {
+  margin-block: 1rem;
+}
 
 .figura-stato {
   display: flex;

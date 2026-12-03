@@ -46,22 +46,29 @@ export function summarizeViews(events, figures, dances = {}, now = Date.now()) {
   const pageViews = events.filter(isPageView)
   const clicks = events.filter(isClickEvent)
   const adminActions = events.filter(isAdminEvent)
-  const figureById = new Map(figures.map((figure) => [figure.id, figure]))
-  const perFigure = countBy(views, (view) => [view.figureId])
-  const visitors = new Set([...pageViews, ...views].map((view) => view.userId))
+  const figureById = new Map(figures.map(figure => [figure.id, figure]))
+  const perFigure = countBy(views, view => [view.figureId])
+  const visitors = new Set([
+    ...pageViews,
+    ...views,
+  ].map(view => view.userId))
 
   const ranking = figures
-    .map((figure) => ({ id: figure.id, nome: figure.nome, views: perFigure.get(figure.id) ?? 0 }))
+    .map(figure => ({ id: figure.id, nome: figure.nome, views: perFigure.get(figure.id) ?? 0 }))
     .sort((a, b) => b.views - a.views || a.nome.localeCompare(b.nome, 'it'))
 
   const perDance = countBy(views, (view) => {
     const danza = figureById.get(view.figureId)?.danza
-    return danza ? [danza] : []
+    return danza
+      ? [danza]
+      : []
   })
-  const styleNames = new Map(Object.values(dances).flatMap((dance) => dance.stili.map((style) => [style.id, style.nome])))
-  const perStyle = countBy(views, (view) => figureById.get(view.figureId)?.stili ?? [])
-  const eventCounts = countBy(events, (event) => [eventTypeOf(event)])
-  const clickedFigures = countBy(clicks.filter((event) => eventTypeOf(event) === 'figure_card_click'), (event) => [
+  const styleNames = new Map(Object.values(dances).flatMap(dance => dance.stili.map(style => [style.id, style.nome])))
+  const perStyle = countBy(views, view => figureById.get(view.figureId)?.stili ?? [])
+  const eventCounts = countBy(events, event => [
+    eventTypeOf(event),
+  ])
+  const clickedFigures = countBy(clicks.filter(event => eventTypeOf(event) === 'figure_card_click'), event => [
     event.eventTarget || event.figureId,
   ].filter(Boolean))
 
@@ -76,9 +83,9 @@ export function summarizeViews(events, figures, dances = {}, now = Date.now()) {
     totalClicks: clicks.length,
     adminActions: adminActions.length,
     uniqueViewers: visitors.size,
-    neverViewed: ranking.filter((figure) => figure.views === 0).length,
+    neverViewed: ranking.filter(figure => figure.views === 0).length,
     ranking,
-    top: ranking.filter((figure) => figure.views > 0).slice(0, 5),
+    top: ranking.filter(figure => figure.views > 0).slice(0, 5),
     byDance: Object.entries(dances)
       .map(([id, dance]) => ({ id, nome: dance.nome, views: perDance.get(id) ?? 0 }))
       .sort((a, b) => b.views - a.views),
@@ -113,7 +120,7 @@ function buildTimeline(events, days, now, accept) {
   const matchingEvents = events.filter(accept)
   const end = new Date(now)
   end.setUTCHours(0, 0, 0, 0)
-  const dateKey = (date) => date.toISOString().slice(0, 10)
+  const dateKey = date => date.toISOString().slice(0, 10)
   const monthly = days === 'all'
   const start = new Date(end)
   const buckets = new Map()
@@ -129,13 +136,18 @@ function buildTimeline(events, days, now, accept) {
     start.setUTCMonth(start.getUTCMonth() - 11)
     const firstDate = new Date(firstView)
     firstDate.setUTCDate(1)
-    if (firstDate > start) start.setTime(firstDate.getTime())
+    if (firstDate > start)
+      start.setTime(firstDate.getTime())
 
+    // Mutated by setUTCMonth, which no-unmodified-loop-condition does not track.
+    // eslint-disable-next-line no-unmodified-loop-condition
     for (const cursor = new Date(start); cursor <= end; cursor.setUTCMonth(cursor.getUTCMonth() + 1)) {
       buckets.set(dateKey(cursor).slice(0, 7), 0)
     }
   } else {
     start.setUTCDate(start.getUTCDate() - days + 1)
+    // Mutated by setUTCDate, which no-unmodified-loop-condition does not track.
+    // eslint-disable-next-line no-unmodified-loop-condition
     for (const cursor = new Date(start); cursor <= end; cursor.setUTCDate(cursor.getUTCDate() + 1)) {
       buckets.set(dateKey(cursor), 0)
     }
@@ -143,36 +155,42 @@ function buildTimeline(events, days, now, accept) {
 
   for (const event of events) {
     const timestamp = new Date(event.$createdAt).getTime()
-    if (!Number.isFinite(timestamp) || timestamp > now || !accept(event)) continue
+    if (!Number.isFinite(timestamp) || timestamp > now || !accept(event))
+      continue
     const key = dateKey(new Date(timestamp))
-    const bucket = monthly ? key.slice(0, 7) : key
-    if (buckets.has(bucket)) buckets.set(bucket, buckets.get(bucket) + 1)
+    const bucket = monthly
+      ? key.slice(0, 7)
+      : key
+    if (buckets.has(bucket))
+      buckets.set(bucket, buckets.get(bucket) + 1)
   }
 
   const formatter = new Intl.DateTimeFormat('it', monthly
     ? { month: 'short', year: '2-digit', timeZone: 'UTC' }
     : { day: 'numeric', month: 'short', timeZone: 'UTC' })
-  const keys = [...buckets.keys()]
+  const keys = [
+    ...buckets.keys(),
+  ]
 
   return {
-    labels: keys.map((key) => formatter.format(new Date(`${key}${monthly ? '-01' : ''}T00:00:00Z`))),
-    values: keys.map((key) => buckets.get(key)),
+    labels: keys.map(key => formatter.format(new Date(`${key}${monthly ? '-01' : ''}T00:00:00Z`))),
+    values: keys.map(key => buckets.get(key)),
   }
 }
 
 export function buildViewTimeline(views, days, now = Date.now()) {
-  return buildTimeline(views, days, now, (event) => eventTypeOf(event) === VIEW_EVENT)
+  return buildTimeline(views, days, now, event => eventTypeOf(event) === VIEW_EVENT)
 }
 
 export function buildEventTimeline(events, days, now = Date.now()) {
-  const timeline = (predicate) => buildTimeline(events, days, now, predicate)
-  const views = timeline((event) => eventTypeOf(event) === VIEW_EVENT)
+  const timeline = predicate => buildTimeline(events, days, now, predicate)
+  const views = timeline(event => eventTypeOf(event) === VIEW_EVENT)
   const clicks = timeline(isClickEvent)
   const adminActions = timeline(isAdminEvent)
   return {
     labels: views.labels,
     views: views.values,
-    pageViews: timeline((event) => isPageView(event)).values,
+    pageViews: timeline(event => isPageView(event)).values,
     clicks: clicks.values,
     adminActions: adminActions.values,
   }

@@ -1,13 +1,13 @@
 <script setup>
 import { computed, onMounted, shallowRef, useTemplateRef } from 'vue'
 import { RouterLink } from 'vue-router'
-import { practiceRequest } from '../lib/practice-api.js'
-import { isOnline } from '../lib/online.js'
 import { isFeatureEnabled } from '../config/features.js'
+import { isOnline } from '../lib/online.js'
+import { practiceRequest } from '../lib/practice-api.js'
 import { figureLocation } from '../lib/route-locations.js'
-import StudioLoader from './StudioLoader.vue'
 import PracticeListEditor from './PracticeListEditor.vue'
 import StudioIcon from './StudioIcon.vue'
+import StudioLoader from './StudioLoader.vue'
 
 const props = defineProps({
   figures: { type: Array, required: true },
@@ -26,7 +26,9 @@ const filter = shallowRef(defaultFilter)
 const editing = shallowRef(false)
 const selectedList = shallowRef(null)
 const listEditor = useTemplateRef('list-editor')
-defineExpose({ canLeave: () => !editing.value || listEditor.value?.canClose() !== false })
+defineExpose({
+  canLeave: () => !editing.value || listEditor.value?.canClose() !== false,
+})
 const progressLabels = { learning: 'Da imparare', practicing: 'In pratica', mastered: 'Padroneggiata' }
 const visible = computed(() => {
   const isCustomList = filter.value.startsWith('list:')
@@ -37,12 +39,15 @@ const visible = computed(() => {
     : records.value.filter(matchesFilter).map(record => record.figureId)
   const recordIdSet = new Set(recordIds)
   const catalogIds = new Set(props.figures.map(figure => figure.id))
-  const ids = isCustomList ? recordIds : [
-    ...props.figures.filter(figure => recordIdSet.has(figure.id)).map(figure => figure.id),
-    ...recordIds.filter(id => !catalogIds.has(id)),
-  ]
+  const ids = isCustomList
+    ? recordIds
+    : [
+        ...props.figures.filter(figure => recordIdSet.has(figure.id)).map(figure => figure.id),
+        ...recordIds.filter(id => !catalogIds.has(id)),
+      ]
   return ids.map(id => ({
-    id, figure: props.figures.find(figure => figure.id === id),
+    id,
+    figure: props.figures.find(figure => figure.id === id),
     progress: entriesById.get(id)?.progress,
     notes: entriesById.get(id)?.notes,
   }))
@@ -72,13 +77,16 @@ async function saved() {
   await load()
 }
 async function remove(list) {
-  if (!window.confirm(`Eliminare la lista “${list.name}”? Le note e i progressi restano salvati.`)) return
+  // eslint-disable-next-line no-alert
+  if (!window.confirm(`Eliminare la lista “${list.name}”? Le note e i progressi restano salvati.`))
+    return
   busy.value = true
   error.value = ''
   try {
     await practiceRequest('delete-list', { id: list.$id })
     lists.value = lists.value.filter(item => item.$id !== list.$id)
-    if (filter.value === `list:${list.$id}`) filter.value = defaultFilter
+    if (filter.value === `list:${list.$id}`)
+      filter.value = defaultFilter
     message.value = 'Lista eliminata.'
   } catch (cause) {
     error.value = cause.message
@@ -88,7 +96,9 @@ async function remove(list) {
 }
 
 async function clearUnavailable(id) {
-  if (!window.confirm('Rimuovere progresso e note di questa figura non disponibile? Preferiti e liste restano invariati.')) return
+  // eslint-disable-next-line no-alert
+  if (!window.confirm('Rimuovere progresso e note di questa figura non disponibile? Preferiti e liste restano invariati.'))
+    return
   busy.value = true
   error.value = ''
   try {
@@ -115,9 +125,15 @@ async function clearUnavailable(id) {
       </RouterLink>
     </header>
     <StudioLoader v-if="loading" block label="Caricamento della tua pratica…" hide-label />
-    <p v-if="error" role="alert">{{ error }}</p>
-    <button v-if="error" type="button" class="btn" :disabled="loading || !isOnline" @click="load">Riprova</button>
-    <p v-if="message" role="status">{{ message }}</p>
+    <p v-if="error" role="alert">
+      {{ error }}
+    </p>
+    <button v-if="error" type="button" class="btn" :disabled="loading || !isOnline" @click="load">
+      Riprova
+    </button>
+    <p v-if="message" role="status">
+      {{ message }}
+    </p>
     <template v-if="!loading && !error">
       <label>Mostra
         <select v-model="filter">
@@ -127,8 +143,10 @@ async function clearUnavailable(id) {
         </select>
       </label>
       <StudioLoader v-if="catalogLoading" label="Verifica disponibilità delle figure…" hide-label />
-      <p v-else-if="catalogError" role="alert">Catalogo non disponibile: {{ catalogError }} Le liste personali restano
-        salvate.</p>
+      <p v-else-if="catalogError" role="alert">
+        Catalogo non disponibile: {{ catalogError }} Le liste personali restano
+        salvate.
+      </p>
       <ul v-else class="personal-entries">
         <li v-for="entry in visible" :key="entry.id">
           <RouterLink v-if="entry.figure" :to="figureLocation(entry.figure)">{{ entry.figure.nome }}
@@ -137,23 +155,35 @@ async function clearUnavailable(id) {
           <span v-if="entry.progress">{{ progressLabels[entry.progress] }}</span>
           <details v-if="!entry.figure && entry.notes">
             <summary>Le mie note private</summary>
-            <p class="private-note">{{ entry.notes }}</p>
+            <p class="private-note">
+              {{ entry.notes }}
+            </p>
           </details>
-          <button v-if="!entry.figure" type="button" class="btn" :disabled="busy || !isOnline"
-            @click="clearUnavailable(entry.id)">Rimuovi dalla mia pratica</button>
+          <button
+            v-if="!entry.figure" type="button" class="btn" :disabled="busy || !isOnline"
+            @click="clearUnavailable(entry.id)"
+          >
+            Rimuovi dalla mia pratica
+          </button>
         </li>
       </ul>
-      <p v-if="!visible.length">Ancora nessuna figura in questa raccolta. Aggiungila dalle schede del catalogo.</p>
+      <p v-if="!visible.length">
+        Ancora nessuna figura in questa raccolta. Aggiungila dalle schede del catalogo.
+      </p>
       <div v-if="!editing" class="list-management">
         <h3>Le mie liste</h3>
-        <p v-if="!lists.length">Crea la prima lista per la prossima sessione di pratica.</p>
+        <p v-if="!lists.length">
+          Crea la prima lista per la prossima sessione di pratica.
+        </p>
         <button type="button" class="btn" :disabled="busy || !isOnline" @click="edit()">
           <StudioIcon name="plus" />Nuova lista
         </button>
         <article v-for="list in lists" :key="list.$id" class="personal-list">
           <h4>{{ list.name }} · {{ list.figureIds.length }} figure</h4>
           <div class="list-actions">
-            <button type="button" class="btn" @click="filter = `list:${list.$id}`">Apri</button>
+            <button type="button" class="btn" @click="filter = `list:${list.$id}`">
+              Apri
+            </button>
             <button type="button" class="btn" :disabled="busy || !isOnline" @click="edit(list)">
               <StudioIcon name="edit" />Modifica
             </button>
@@ -163,8 +193,10 @@ async function clearUnavailable(id) {
           </div>
         </article>
       </div>
-      <PracticeListEditor v-else ref="list-editor" :key="selectedList?.$id || 'new'" :list="selectedList"
-        :figures="figures" @saved="saved" @close="editing = false" />
+      <PracticeListEditor
+        v-else ref="list-editor" :key="selectedList?.$id || 'new'" :list="selectedList"
+        :figures="figures" @saved="saved" @close="editing = false"
+      />
     </template>
   </section>
 </template>

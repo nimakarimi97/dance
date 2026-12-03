@@ -143,49 +143,183 @@ const variant = props.variant || variants[Math.floor(Math.random() * variants.le
   animation: ring-a 2s linear infinite;
 }
 
-.ring-a { stroke: #f42f25; }
-.ring-b { animation-name: ring-b; stroke: #f49725; }
-.ring-c { animation-name: ring-c; stroke: #255ff4; }
-.ring-d { animation-name: ring-d; stroke: #f42582; }
+.ring-a {
+  stroke: #f42f25;
+}
+.ring-b {
+  animation-name: ring-b;
+  stroke: #f49725;
+}
+.ring-c {
+  animation-name: ring-c;
+  stroke: #255ff4;
+}
+.ring-d {
+  animation-name: ring-d;
+  stroke: #f42582;
+}
 
 @keyframes ring-a {
-  0%, 4% { stroke-dasharray: 0 660; stroke-width: 20; stroke-dashoffset: -330; }
-  12% { stroke-dasharray: 60 600; stroke-width: 30; stroke-dashoffset: -335; }
-  32% { stroke-dasharray: 60 600; stroke-width: 30; stroke-dashoffset: -595; }
-  40%, 54% { stroke-dasharray: 0 660; stroke-width: 20; stroke-dashoffset: -660; }
-  62% { stroke-dasharray: 60 600; stroke-width: 30; stroke-dashoffset: -665; }
-  82% { stroke-dasharray: 60 600; stroke-width: 30; stroke-dashoffset: -925; }
-  90%, 100% { stroke-dasharray: 0 660; stroke-width: 20; stroke-dashoffset: -990; }
+  0%,
+  4% {
+    stroke-dasharray: 0 660;
+    stroke-width: 20;
+    stroke-dashoffset: -330;
+  }
+  12% {
+    stroke-dasharray: 60 600;
+    stroke-width: 30;
+    stroke-dashoffset: -335;
+  }
+  32% {
+    stroke-dasharray: 60 600;
+    stroke-width: 30;
+    stroke-dashoffset: -595;
+  }
+  40%,
+  54% {
+    stroke-dasharray: 0 660;
+    stroke-width: 20;
+    stroke-dashoffset: -660;
+  }
+  62% {
+    stroke-dasharray: 60 600;
+    stroke-width: 30;
+    stroke-dashoffset: -665;
+  }
+  82% {
+    stroke-dasharray: 60 600;
+    stroke-width: 30;
+    stroke-dashoffset: -925;
+  }
+  90%,
+  100% {
+    stroke-dasharray: 0 660;
+    stroke-width: 20;
+    stroke-dashoffset: -990;
+  }
 }
 
 @keyframes ring-b {
-  0%, 12% { stroke-dasharray: 0 220; stroke-width: 20; stroke-dashoffset: -110; }
-  20% { stroke-dasharray: 20 200; stroke-width: 30; stroke-dashoffset: -115; }
-  40% { stroke-dasharray: 20 200; stroke-width: 30; stroke-dashoffset: -195; }
-  48%, 62% { stroke-dasharray: 0 220; stroke-width: 20; stroke-dashoffset: -220; }
-  70% { stroke-dasharray: 20 200; stroke-width: 30; stroke-dashoffset: -225; }
-  90% { stroke-dasharray: 20 200; stroke-width: 30; stroke-dashoffset: -305; }
-  98%, 100% { stroke-dasharray: 0 220; stroke-width: 20; stroke-dashoffset: -330; }
+  0%,
+  12% {
+    stroke-dasharray: 0 220;
+    stroke-width: 20;
+    stroke-dashoffset: -110;
+  }
+  20% {
+    stroke-dasharray: 20 200;
+    stroke-width: 30;
+    stroke-dashoffset: -115;
+  }
+  40% {
+    stroke-dasharray: 20 200;
+    stroke-width: 30;
+    stroke-dashoffset: -195;
+  }
+  48%,
+  62% {
+    stroke-dasharray: 0 220;
+    stroke-width: 20;
+    stroke-dashoffset: -220;
+  }
+  70% {
+    stroke-dasharray: 20 200;
+    stroke-width: 30;
+    stroke-dashoffset: -225;
+  }
+  90% {
+    stroke-dasharray: 20 200;
+    stroke-width: 30;
+    stroke-dashoffset: -305;
+  }
+  98%,
+  100% {
+    stroke-dasharray: 0 220;
+    stroke-width: 20;
+    stroke-dashoffset: -330;
+  }
 }
 
 @keyframes ring-c {
-  0% { stroke-dasharray: 0 440; stroke-width: 20; stroke-dashoffset: 0; }
-  8% { stroke-dasharray: 40 400; stroke-width: 30; stroke-dashoffset: -5; }
-  28% { stroke-dasharray: 40 400; stroke-width: 30; stroke-dashoffset: -175; }
-  36%, 58% { stroke-dasharray: 0 440; stroke-width: 20; stroke-dashoffset: -220; }
-  66% { stroke-dasharray: 40 400; stroke-width: 30; stroke-dashoffset: -225; }
-  86% { stroke-dasharray: 40 400; stroke-width: 30; stroke-dashoffset: -395; }
-  94%, 100% { stroke-dasharray: 0 440; stroke-width: 20; stroke-dashoffset: -440; }
+  0% {
+    stroke-dasharray: 0 440;
+    stroke-width: 20;
+    stroke-dashoffset: 0;
+  }
+  8% {
+    stroke-dasharray: 40 400;
+    stroke-width: 30;
+    stroke-dashoffset: -5;
+  }
+  28% {
+    stroke-dasharray: 40 400;
+    stroke-width: 30;
+    stroke-dashoffset: -175;
+  }
+  36%,
+  58% {
+    stroke-dasharray: 0 440;
+    stroke-width: 20;
+    stroke-dashoffset: -220;
+  }
+  66% {
+    stroke-dasharray: 40 400;
+    stroke-width: 30;
+    stroke-dashoffset: -225;
+  }
+  86% {
+    stroke-dasharray: 40 400;
+    stroke-width: 30;
+    stroke-dashoffset: -395;
+  }
+  94%,
+  100% {
+    stroke-dasharray: 0 440;
+    stroke-width: 20;
+    stroke-dashoffset: -440;
+  }
 }
 
 @keyframes ring-d {
-  0%, 8% { stroke-dasharray: 0 440; stroke-width: 20; stroke-dashoffset: 0; }
-  16% { stroke-dasharray: 40 400; stroke-width: 30; stroke-dashoffset: -5; }
-  36% { stroke-dasharray: 40 400; stroke-width: 30; stroke-dashoffset: -175; }
-  44%, 50% { stroke-dasharray: 0 440; stroke-width: 20; stroke-dashoffset: -220; }
-  58% { stroke-dasharray: 40 400; stroke-width: 30; stroke-dashoffset: -225; }
-  78% { stroke-dasharray: 40 400; stroke-width: 30; stroke-dashoffset: -395; }
-  86%, 100% { stroke-dasharray: 0 440; stroke-width: 20; stroke-dashoffset: -440; }
+  0%,
+  8% {
+    stroke-dasharray: 0 440;
+    stroke-width: 20;
+    stroke-dashoffset: 0;
+  }
+  16% {
+    stroke-dasharray: 40 400;
+    stroke-width: 30;
+    stroke-dashoffset: -5;
+  }
+  36% {
+    stroke-dasharray: 40 400;
+    stroke-width: 30;
+    stroke-dashoffset: -175;
+  }
+  44%,
+  50% {
+    stroke-dasharray: 0 440;
+    stroke-width: 20;
+    stroke-dashoffset: -220;
+  }
+  58% {
+    stroke-dasharray: 40 400;
+    stroke-width: 30;
+    stroke-dashoffset: -225;
+  }
+  78% {
+    stroke-dasharray: 40 400;
+    stroke-width: 30;
+    stroke-dashoffset: -395;
+  }
+  86%,
+  100% {
+    stroke-dasharray: 0 440;
+    stroke-width: 20;
+    stroke-dashoffset: -440;
+  }
 }
 
 .devices {
@@ -232,21 +366,77 @@ const variant = props.variant || variants[Math.floor(Math.random() * variants.le
 }
 
 @keyframes device-outer {
-  3%, 97% { width: 160px; height: 100px; margin-top: -50px; margin-left: -80px; }
-  30%, 36% { width: 80px; height: 120px; margin-top: -60px; margin-left: -40px; }
-  63%, 69% { width: 40px; height: 80px; margin-top: -40px; margin-left: -20px; }
+  3%,
+  97% {
+    width: 160px;
+    height: 100px;
+    margin-top: -50px;
+    margin-left: -80px;
+  }
+  30%,
+  36% {
+    width: 80px;
+    height: 120px;
+    margin-top: -60px;
+    margin-left: -40px;
+  }
+  63%,
+  69% {
+    width: 40px;
+    height: 80px;
+    margin-top: -40px;
+    margin-left: -20px;
+  }
 }
 
 @keyframes device-inner {
-  3%, 97% { height: 90px; width: 150px; margin-left: -75px; margin-top: -45px; }
-  30%, 36% { width: 70px; height: 96px; margin-left: -35px; margin-top: -48px; }
-  63%, 69% { width: 32px; height: 60px; margin-left: -16px; margin-top: -30px; }
+  3%,
+  97% {
+    height: 90px;
+    width: 150px;
+    margin-left: -75px;
+    margin-top: -45px;
+  }
+  30%,
+  36% {
+    width: 70px;
+    height: 96px;
+    margin-left: -35px;
+    margin-top: -48px;
+  }
+  63%,
+  69% {
+    width: 32px;
+    height: 60px;
+    margin-left: -16px;
+    margin-top: -30px;
+  }
 }
 
 @keyframes device-base {
-  3%, 97% { height: 20px; width: 40px; margin-left: -20px; margin-top: 50px; }
-  30%, 36% { width: 8px; height: 8px; margin-left: -5px; margin-top: 49px; border-radius: 8px; }
-  63%, 69% { width: 16px; height: 4px; margin-left: -8px; margin-top: -37px; border-radius: 10px; }
+  3%,
+  97% {
+    height: 20px;
+    width: 40px;
+    margin-left: -20px;
+    margin-top: 50px;
+  }
+  30%,
+  36% {
+    width: 8px;
+    height: 8px;
+    margin-left: -5px;
+    margin-top: 49px;
+    border-radius: 8px;
+  }
+  63%,
+  69% {
+    width: 16px;
+    height: 4px;
+    margin-left: -8px;
+    margin-top: -37px;
+    border-radius: 10px;
+  }
 }
 
 .coffee {
@@ -258,7 +448,9 @@ const variant = props.variant || variants[Math.floor(Math.random() * variants.le
   isolation: isolate;
 }
 
-.coffee *, .coffee *::before, .coffee *::after {
+.coffee *,
+.coffee *::before,
+.coffee *::after {
   box-sizing: content-box;
 }
 
@@ -275,7 +467,7 @@ const variant = props.variant || variants[Math.floor(Math.random() * variants.le
 }
 
 .cup::after {
-  content: "";
+  content: '';
   position: absolute;
   left: 0;
   top: -2px;
@@ -287,7 +479,7 @@ const variant = props.variant || variants[Math.floor(Math.random() * variants.le
 }
 
 .cup::before {
-  content: "";
+  content: '';
   position: absolute;
   left: 0;
   top: 15px;
@@ -324,9 +516,15 @@ const variant = props.variant || variants[Math.floor(Math.random() * variants.le
   filter: blur(8px);
 }
 
-.smoke.one { animation-delay: 0s; }
-.smoke.two { animation-delay: 1s; }
-.smoke.three { animation-delay: 2s; }
+.smoke.one {
+  animation-delay: 0s;
+}
+.smoke.two {
+  animation-delay: 1s;
+}
+.smoke.three {
+  animation-delay: 2s;
+}
 
 .coffee-dots {
   position: absolute;
@@ -339,18 +537,43 @@ const variant = props.variant || variants[Math.floor(Math.random() * variants.le
 }
 
 @keyframes coffee-expansion {
-  0% { width: 25px; transform: translateX(0); }
-  40% { width: 100%; transform: translateX(0); }
-  80% { width: 25px; transform: translateX(64px); }
-  90% { width: 100%; transform: translateX(0); }
-  100% { width: 25px; transform: translateX(0); }
+  0% {
+    width: 25px;
+    transform: translateX(0);
+  }
+  40% {
+    width: 100%;
+    transform: translateX(0);
+  }
+  80% {
+    width: 25px;
+    transform: translateX(64px);
+  }
+  90% {
+    width: 100%;
+    transform: translateX(0);
+  }
+  100% {
+    width: 25px;
+    transform: translateX(0);
+  }
 }
 
 @keyframes coffee-rise {
-  0% { transform: translate(-50%, 0) scale(0.4); opacity: 0; }
-  30% { opacity: 0.7; }
-  60% { opacity: 0.4; }
-  100% { transform: translate(-50%, -120px) scale(1); opacity: 0; }
+  0% {
+    transform: translate(-50%, 0) scale(0.4);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.7;
+  }
+  60% {
+    opacity: 0.4;
+  }
+  100% {
+    transform: translate(-50%, -120px) scale(1);
+    opacity: 0;
+  }
 }
 
 .balls {
@@ -372,8 +595,15 @@ const variant = props.variant || variants[Math.floor(Math.random() * variants.le
   animation: ball-bounce 0.5s alternate infinite ease;
 }
 
-.ball:nth-child(2) { left: 45%; animation-delay: 0.2s; }
-.ball:nth-child(3) { left: auto; right: 15%; animation-delay: 0.3s; }
+.ball:nth-child(2) {
+  left: 45%;
+  animation-delay: 0.2s;
+}
+.ball:nth-child(3) {
+  left: auto;
+  right: 15%;
+  animation-delay: 0.3s;
+}
 
 .ball-shadow {
   width: 20px;
@@ -389,19 +619,45 @@ const variant = props.variant || variants[Math.floor(Math.random() * variants.le
   animation: ball-shadow 0.5s alternate infinite ease;
 }
 
-.ball-shadow:nth-child(4) { left: 45%; animation-delay: 0.2s; }
-.ball-shadow:nth-child(5) { left: auto; right: 15%; animation-delay: 0.3s; }
+.ball-shadow:nth-child(4) {
+  left: 45%;
+  animation-delay: 0.2s;
+}
+.ball-shadow:nth-child(5) {
+  left: auto;
+  right: 15%;
+  animation-delay: 0.3s;
+}
 
 @keyframes ball-bounce {
-  0% { top: 60px; height: 5px; border-radius: 50px 50px 25px 25px; transform: scaleX(1.7); }
-  40% { height: 20px; border-radius: 50%; transform: scaleX(1); }
-  100% { top: 0%; }
+  0% {
+    top: 60px;
+    height: 5px;
+    border-radius: 50px 50px 25px 25px;
+    transform: scaleX(1.7);
+  }
+  40% {
+    height: 20px;
+    border-radius: 50%;
+    transform: scaleX(1);
+  }
+  100% {
+    top: 0%;
+  }
 }
 
 @keyframes ball-shadow {
-  0% { transform: scaleX(1.5); }
-  40% { transform: scaleX(1); opacity: 0.7; }
-  100% { transform: scaleX(0.2); opacity: 0.4; }
+  0% {
+    transform: scaleX(1.5);
+  }
+  40% {
+    transform: scaleX(1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scaleX(0.2);
+    opacity: 0.4;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -409,10 +665,21 @@ const variant = props.variant || variants[Math.floor(Math.random() * variants.le
     animation: none;
   }
 
-  .ring-a { stroke-dasharray: 60 600; }
-  .ring-b { stroke-dasharray: 20 200; }
-  .ring-c, .ring-d { stroke-dasharray: 40 400; }
-  .ball { top: 20px; }
-  .smoke { opacity: 0.4; }
+  .ring-a {
+    stroke-dasharray: 60 600;
+  }
+  .ring-b {
+    stroke-dasharray: 20 200;
+  }
+  .ring-c,
+  .ring-d {
+    stroke-dasharray: 40 400;
+  }
+  .ball {
+    top: 20px;
+  }
+  .smoke {
+    opacity: 0.4;
+  }
 }
 </style>

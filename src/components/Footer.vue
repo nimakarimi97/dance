@@ -20,12 +20,15 @@ const socialLinks = [
     </div>
     <div class="footer-connect">
       <nav class="social-links" aria-label="Segui Nima Karimi">
-        <a v-for="social in socialLinks" :key="social.name" :href="social.url" target="_blank"
-          rel="noopener noreferrer">
+        <a
+          v-for="social in socialLinks" :key="social.name" :href="social.url" target="_blank"
+          rel="noopener noreferrer"
+        >
           <StudioIcon :name="social.icon" /><span>{{ social.name }}</span>
         </a>
       </nav>
-      <p class="footer-contact">Per richieste e domande, scrivi a
+      <p class="footer-contact">
+        Per richieste e domande, scrivi a
         <a href="mailto:dance@nimakarimi.me">dance@nimakarimi.me</a>
       </p>
       <nav class="legal-links" aria-label="Legal information">

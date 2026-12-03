@@ -1,15 +1,18 @@
-import bachata from './bachata.json'
-import salsa from './salsa.json'
 import { onMounted, shallowRef, watch } from 'vue'
+import { isFeatureEnabled } from '../config/features.js'
 import { currentUser, isLoggedIn } from '../lib/auth.js'
 import { listFigures } from '../lib/figures.js'
-import { isFeatureEnabled } from '../config/features.js'
 import { figureSlug, legacyFigureSlug } from '../lib/route-locations.js'
+import bachata from './bachata.json'
+import salsa from './salsa.json'
 
 const danceData = [salsa, bachata]
 
 export const dances = Object.fromEntries(
-  danceData.map(({ id, nome, descrizione, stili }) => [id, { id, nome, descrizione, stili }]),
+  danceData.map(({ id, nome, descrizione, stili }) => [
+    id,
+    { id, nome, descrizione, stili },
+  ]),
 )
 
 export const figures = shallowRef([])
@@ -33,11 +36,14 @@ export async function refreshFigures() {
   loading.value = true
   try {
     const result = await listFigures()
-    if (request === generation && canReadFigures()) figures.value = result
+    if (request === generation && canReadFigures())
+      figures.value = result
   } catch (cause) {
-    if (request === generation) error.value = cause.message || 'Impossibile caricare le figure. Riprova.'
+    if (request === generation)
+      error.value = cause.message || 'Impossibile caricare le figure. Riprova.'
   } finally {
-    if (request === generation) loading.value = false
+    if (request === generation)
+      loading.value = false
   }
 }
 

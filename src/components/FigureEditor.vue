@@ -2,23 +2,29 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import { dances } from '../data/danze.js'
+import { difficultyLabels } from '../lib/catalog.js'
 import { saveFigure } from '../lib/figures.js'
 import { parseYoutubeId } from '../lib/youtube.js'
 import StudioIcon from './StudioIcon.vue'
-import { difficultyLabels } from '../lib/catalog.js'
+
+const props = defineProps({
+  figure: { type: Object, default: null },
+})
+
+const emit = defineEmits(['close', 'saved'])
 
 const danceIcons = {
   salsa: 'url("/dance-icons/salsa-couple.svg")',
   bachata: 'url("/dance-icons/bachata-embrace.svg")',
 }
 
-const props = defineProps({ figure: { type: Object, default: null } })
-const emit = defineEmits(['close', 'saved'])
 const dialog = useTemplateRef('dialog')
 const errorSummary = useTemplateRef('error-summary')
 const nome = shallowRef(props.figure?.nome || '')
 const danza = shallowRef(props.figure?.danza || 'salsa')
-const stili = shallowRef([...(props.figure?.stili || [])])
+const stili = shallowRef([
+  ...(props.figure?.stili || []),
+])
 const youtubeId = shallowRef(props.figure?.youtubeId || '')
 const aliases = shallowRef((props.figure?.aliases || []).join('\n'))
 const description = shallowRef(props.figure?.description || '')
@@ -32,28 +38,30 @@ const error = shallowRef('')
 const availableStyles = computed(() => dances[danza.value].stili)
 const dirty = computed(
   () =>
-    nome.value !== (props.figure?.nome || '') ||
-    danza.value !== (props.figure?.danza || 'salsa') ||
-    stili.value.join(',') !== (props.figure?.stili || []).join(',') ||
-    youtubeId.value !== (props.figure?.youtubeId || '') ||
-    aliases.value !== (props.figure?.aliases || []).join('\n') ||
-    description.value !== (props.figure?.description || '') ||
-    difficulty.value !== (props.figure?.difficulty || '') ||
-    Boolean(video.value || image.value),
+    nome.value !== (props.figure?.nome || '')
+    || danza.value !== (props.figure?.danza || 'salsa')
+    || stili.value.join(',') !== (props.figure?.stili || []).join(',')
+    || youtubeId.value !== (props.figure?.youtubeId || '')
+    || aliases.value !== (props.figure?.aliases || []).join('\n')
+    || description.value !== (props.figure?.description || '')
+    || difficulty.value !== (props.figure?.difficulty || '')
+    || Boolean(video.value || image.value),
 )
 
 watch(danza, () => {
-  stili.value = stili.value.filter((id) => availableStyles.value.some((style) => style.id === id))
+  stili.value = stili.value.filter(id => availableStyles.value.some(style => style.id === id))
 })
 onMounted(() => dialog.value.showModal())
 onBeforeUnmount(() => dialog.value?.close())
 
 function canClose() {
+  // eslint-disable-next-line no-alert
   return !saving.value && (!dirty.value || window.confirm('Vuoi chiudere senza salvare le modifiche?'))
 }
 
 function requestClose() {
-  if (canClose()) emit('close')
+  if (canClose())
+    emit('close')
 }
 
 onBeforeRouteLeave(canClose)
@@ -71,7 +79,9 @@ async function submit() {
     return
   }
   const parsedYoutubeId = parseYoutubeId(youtubeId.value)
-  const parsedAliases = [...new Set(aliases.value.split('\n').map(value => value.trim()).filter(Boolean))]
+  const parsedAliases = [
+    ...new Set(aliases.value.split('\n').map(value => value.trim()).filter(Boolean)),
+  ]
   if (parsedAliases.length > 20 || parsedAliases.some(value => value.length > 100)) {
     await showError('Inserisci al massimo 20 nomi alternativi, fino a 100 caratteri ciascuno.')
     return
@@ -87,8 +97,13 @@ async function submit() {
     const result = await saveFigure({
       id: props.figure?.id,
       data: {
-        nome: nome.value.trim(), danza: danza.value, stili: [...stili.value], youtubeId: parsedYoutubeId,
-        aliases: parsedAliases, description: description.value.trim(), difficulty: difficulty.value || null,
+        nome: nome.value.trim(),
+        danza: danza.value,
+        stili: [...stili.value],
+        youtubeId: parsedYoutubeId,
+        aliases: parsedAliases,
+        description: description.value.trim(),
+        difficulty: difficulty.value || null,
       },
       video: video.value,
       image: image.value,
@@ -120,8 +135,10 @@ function fileSize(file) {
 </script>
 
 <template>
-  <dialog ref="dialog" class="figure-editor" :data-dance="danza" aria-labelledby="editor-title"
-    aria-describedby="editor-description" @cancel.prevent="requestClose">
+  <dialog
+    ref="dialog" class="figure-editor" :data-dance="danza" aria-labelledby="editor-title"
+    aria-describedby="editor-description" @cancel.prevent="requestClose"
+  >
     <form class="editor-form" @submit.prevent="submit">
       <header class="editor-header">
         <span class="editor-emblem" aria-hidden="true">
@@ -129,7 +146,9 @@ function fileSize(file) {
         </span>
         <div class="editor-heading">
           <p>{{ figure ? 'Modifica il repertorio' : 'Amplia il repertorio' }}</p>
-          <h2 id="editor-title">{{ figure ? 'Modifica figura' : 'Nuova figura' }}</h2>
+          <h2 id="editor-title">
+            {{ figure ? 'Modifica figura' : 'Nuova figura' }}
+          </h2>
         </div>
         <button type="button" class="editor-close" :disabled="saving" aria-label="Chiudi editor" @click="requestClose">
           <StudioIcon name="close" />
@@ -145,15 +164,17 @@ function fileSize(file) {
               <StudioIcon name="library" /> Dettagli della figura
             </h3>
             <label class="field">Nome della figura <span class="required-note">Obbligatorio</span>
-              <input v-model="nome" name="figureName" placeholder="Ad esempio, Enchufla" maxlength="255"
-                autocomplete="off" required autofocus />
+              <input
+                v-model="nome" name="figureName" placeholder="Ad esempio, Enchufla" maxlength="255"
+                autocomplete="off" required autofocus
+              >
             </label>
             <fieldset class="choice-group">
               <legend>Danza</legend>
               <div class="choice-grid">
                 <label v-for="dance in dances" :key="dance.id" class="choice-card dance-option" :data-dance="dance.id">
-                  <input v-model="danza" class="visually-hidden" type="radio" name="dance" :value="dance.id" />
-                  <span class="dance-icon" :style="{ '--dance-icon': danceIcons[dance.id] }" aria-hidden="true"></span>
+                  <input v-model="danza" class="visually-hidden" type="radio" name="dance" :value="dance.id">
+                  <span class="dance-icon" :style="{ '--dance-icon': danceIcons[dance.id] }" aria-hidden="true" />
                   <span>{{ dance.nome }}</span>
                   <StudioIcon name="check" class="choice-check" />
                 </label>
@@ -166,22 +187,24 @@ function fileSize(file) {
               </p>
               <div class="style-options">
                 <label v-for="style in availableStyles" :key="style.id" class="style-option">
-                  <input v-model="stili" type="checkbox" :value="style.id" /><span>{{ style.nome }}</span>
+                  <input v-model="stili" type="checkbox" :value="style.id"><span>{{ style.nome }}</span>
                 </label>
               </div>
             </fieldset>
             <fieldset class="choice-group difficulty-choices">
               <legend>Difficoltà</legend>
               <div class="choice-grid">
-                <label v-for="(label, value) in difficultyLabels" :key="value" class="choice-card difficulty-option"
-                  :data-level="value">
-                  <input v-model="difficulty" class="visually-hidden" type="radio" name="difficulty" :value="value" />
+                <label
+                  v-for="(label, value) in difficultyLabels" :key="value" class="choice-card difficulty-option"
+                  :data-level="value"
+                >
+                  <input v-model="difficulty" class="visually-hidden" type="radio" name="difficulty" :value="value">
                   <StudioIcon :name="`difficulty-${value}`" class="level-icon" />
                   <span>{{ label }}</span>
                   <StudioIcon name="check" class="choice-check" />
                 </label>
                 <label class="choice-card difficulty-option">
-                  <input v-model="difficulty" class="visually-hidden" type="radio" name="difficulty" value="" />
+                  <input v-model="difficulty" class="visually-hidden" type="radio" name="difficulty" value="">
                   <span class="unset-icon" aria-hidden="true">—</span>
                   <span>Non indicata</span>
                   <StudioIcon name="check" class="choice-check" />
@@ -189,8 +212,10 @@ function fileSize(file) {
               </div>
             </fieldset>
             <label class="field">Nomi alternativi
-              <textarea v-model="aliases" name="aliases" rows="3"
-                placeholder="Un nome per riga, ad esempio settanta per 70" aria-describedby="aliases-hint" />
+              <textarea
+                v-model="aliases" name="aliases" rows="3"
+                placeholder="Un nome per riga, ad esempio settanta per 70" aria-describedby="aliases-hint"
+              />
               <span id="aliases-hint" class="field-hint">Un nome per riga. Massimo 20 nomi di 100 caratteri. Usati nella
                 ricerca.</span>
             </label>
@@ -216,9 +241,11 @@ function fileSize(file) {
                   video ? video.name : figure?.videoFileId ? 'Sostituisci il video' : 'Carica un video'
                 }}</strong>
                 <span>{{ video ? fileSize(video) : 'MP4, WebM o MOV · Fino a 50 MB' }}</span>
-                <input :key="videoKey" type="file" name="video" accept=".mp4,.webm,.mov"
+                <input
+                  :key="videoKey" type="file" name="video" accept=".mp4,.webm,.mov"
                   :aria-label="figure?.videoFileId ? 'Sostituisci video' : 'Carica video'"
-                  @change="video = $event.target.files[0] || null" />
+                  @change="video = $event.target.files[0] || null"
+                >
               </label>
               <button v-if="video" type="button" class="remove-file" @click="removeVideo">
                 Rimuovi selezione video
@@ -233,9 +260,11 @@ function fileSize(file) {
                   image ? image.name : figure?.imageFileId ? 'Sostituisci l’immagine' : 'Aggiungi un’immagine'
                 }}</strong>
                 <span>{{ image ? fileSize(image) : 'JPG, PNG o WebP · Fino a 50 MB' }}</span>
-                <input :key="imageKey" type="file" name="image" accept=".jpg,.jpeg,.png,.webp"
+                <input
+                  :key="imageKey" type="file" name="image" accept=".jpg,.jpeg,.png,.webp"
                   :aria-label="figure?.imageFileId ? 'Sostituisci immagine' : 'Carica immagine'"
-                  @change="image = $event.target.files[0] || null" />
+                  @change="image = $event.target.files[0] || null"
+                >
               </label>
               <button v-if="image" type="button" class="remove-file" @click="removeImage">
                 Rimuovi selezione immagine
@@ -245,9 +274,11 @@ function fileSize(file) {
               </p>
             </div>
             <label class="field youtube-field">Oppure collega YouTube
-              <input v-model="youtubeId" name="youtubeId"
+              <input
+                v-model="youtubeId" name="youtubeId"
                 placeholder="ID o link YouTube, es. https://youtube.com/shorts/…" autocomplete="off"
-                aria-describedby="youtube-hint" />
+                aria-describedby="youtube-hint"
+              >
               <span id="youtube-hint" class="field-hint">Puoi incollare l’ID di 11 caratteri oppure il link (watch,
                 shorts, youtu.be). Se carichi un video, sarà
                 mostrato al posto di YouTube.</span>
@@ -403,7 +434,7 @@ function fileSize(file) {
   height: 1.1rem;
 }
 
-.editor-fields h3>span {
+.editor-fields h3 > span {
   margin-left: auto;
   color: var(--studio-muted);
   font-size: 0.875rem;
@@ -425,8 +456,8 @@ function fileSize(file) {
   font-weight: 600;
 }
 
-.field>input,
-.field>textarea {
+.field > input,
+.field > textarea {
   width: 100%;
   min-width: 0;
   min-height: 3rem;
@@ -440,7 +471,7 @@ function fileSize(file) {
   font-weight: 400;
 }
 
-.field>textarea {
+.field > textarea {
   resize: vertical;
 }
 
@@ -537,9 +568,15 @@ function fileSize(file) {
   visibility: visible;
 }
 
-.difficulty-option[data-level='beginner'] { --level-color: var(--studio-success); }
-.difficulty-option[data-level='intermediate'] { --level-color: var(--studio-warning); }
-.difficulty-option[data-level='advanced'] { --level-color: var(--brand-text); }
+.difficulty-option[data-level='beginner'] {
+  --level-color: var(--studio-success);
+}
+.difficulty-option[data-level='intermediate'] {
+  --level-color: var(--studio-warning);
+}
+.difficulty-option[data-level='advanced'] {
+  --level-color: var(--brand-text);
+}
 
 .difficulty-option .level-icon,
 .unset-icon {
@@ -581,7 +618,7 @@ function fileSize(file) {
   color: var(--accent-text);
 }
 
-.style-choices>.field-hint {
+.style-choices > .field-hint {
   margin: 0 0 0.65rem;
 }
 
@@ -630,7 +667,7 @@ function fileSize(file) {
   margin-top: 2rem;
 }
 
-.editor-privacy>.studio-icon {
+.editor-privacy > .studio-icon {
   color: var(--accent-text);
   width: 1.1rem;
   height: 1.1rem;
@@ -680,7 +717,7 @@ function fileSize(file) {
   outline-offset: 3px;
 }
 
-.upload-tile>.studio-icon {
+.upload-tile > .studio-icon {
   color: var(--accent-text);
   margin-block: 0.1rem 0.3rem;
 }
@@ -693,7 +730,7 @@ function fileSize(file) {
   font-weight: 600;
 }
 
-.upload-tile>span {
+.upload-tile > span {
   font-size: 0.875rem;
   color: var(--studio-muted);
 }
@@ -712,7 +749,7 @@ function fileSize(file) {
   border-color: var(--studio-success);
 }
 
-.upload-tile.chosen>.studio-icon {
+.upload-tile.chosen > .studio-icon {
   color: var(--studio-success);
 }
 

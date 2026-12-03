@@ -33,11 +33,17 @@ export function createPersonalCatalog({ user, request, favoritesEnabled, practic
   }, { flush: 'sync' })
 
   async function load(force = false) {
-    if (!user.value || (!favoritesEnabled && !practiceEnabled)) return
-    if (pending) return pending
-    if (attempted && !force) return
+    if (!user.value || (!favoritesEnabled && !practiceEnabled))
+      return
+    if (pending)
+      return pending
+    if (attempted && !force)
+      return
     const version = generation
-    const edits = { favorites: new Map(), progress: new Map() }
+    const edits = {
+      favorites: new Map(),
+      progress: new Map(),
+    }
     changes = edits
     attempted = true
     loading.value = true
@@ -51,18 +57,22 @@ export function createPersonalCatalog({ user, request, favoritesEnabled, practic
           tasks.push((async () => {
             try {
               const result = await request('list-favorites')
-              if (version !== generation) return
+              if (version !== generation)
+                return
               const ids = new Set(result.favorites)
               for (const [id, favorite] of edits.favorites) {
-                if (favorite) ids.add(id)
+                if (favorite)
+                  ids.add(id)
                 else ids.delete(id)
               }
               favoriteIds.value = ids
               favoritesLoaded.value = true
             } catch (cause) {
-              if (version === generation) favoriteError.value = `Preferiti non disponibili. ${cause.message}`
+              if (version === generation)
+                favoriteError.value = `Preferiti non disponibili. ${cause.message}`
             } finally {
-              if (version === generation) favoriteLoading.value = false
+              if (version === generation)
+                favoriteLoading.value = false
             }
           })())
         }
@@ -70,18 +80,21 @@ export function createPersonalCatalog({ user, request, favoritesEnabled, practic
           tasks.push((async () => {
             try {
               const result = await request('list')
-              if (version !== generation) return
+              if (version !== generation)
+                return
               const ids = new Set(result.records
                 .filter(record => ['practicing', 'mastered'].includes(record.progress))
                 .map(record => record.figureId))
               for (const [id, practiced] of edits.progress) {
-                if (practiced) ids.add(id)
+                if (practiced)
+                  ids.add(id)
                 else ids.delete(id)
               }
               practicedIds.value = ids
               practiceLoaded.value = true
             } catch (cause) {
-              if (version === generation) practiceError.value = `Pratica non disponibile. ${cause.message}`
+              if (version === generation)
+                practiceError.value = `Pratica non disponibile. ${cause.message}`
             }
           })())
         }
@@ -103,22 +116,28 @@ export function createPersonalCatalog({ user, request, favoritesEnabled, practic
       favoriteError.value = 'Accedi per aggiornare i preferiti.'
       return
     }
-    if (busyIds.value.has(figureId)) return
-    if (!favoritesLoaded.value) await load()
-    if (version !== generation || !favoritesLoaded.value || busyIds.value.has(figureId)) return
+    if (busyIds.value.has(figureId))
+      return
+    if (!favoritesLoaded.value)
+      await load()
+    if (version !== generation || !favoritesLoaded.value || busyIds.value.has(figureId))
+      return
     const favorite = !favoriteIds.value.has(figureId)
     busyIds.value = new Set([...busyIds.value, figureId])
     favoriteError.value = ''
     try {
       await request('save-favorite', { figureId, favorite })
-      if (version !== generation) return
+      if (version !== generation)
+        return
       const ids = new Set(favoriteIds.value)
-      if (favorite) ids.add(figureId)
+      if (favorite)
+        ids.add(figureId)
       else ids.delete(figureId)
       favoriteIds.value = ids
       changes?.favorites.set(figureId, favorite)
     } catch (cause) {
-      if (version === generation) favoriteError.value = `Preferito non aggiornato. ${cause.message}`
+      if (version === generation)
+        favoriteError.value = `Preferito non aggiornato. ${cause.message}`
     } finally {
       if (version === generation) {
         busyIds.value = new Set([...busyIds.value].filter(id => id !== figureId))
@@ -129,7 +148,8 @@ export function createPersonalCatalog({ user, request, favoritesEnabled, practic
   function updateProgress(figureId, progress) {
     const practiced = ['practicing', 'mastered'].includes(progress)
     const ids = new Set(practicedIds.value)
-    if (practiced) ids.add(figureId)
+    if (practiced)
+      ids.add(figureId)
     else ids.delete(figureId)
     practicedIds.value = ids
     changes?.progress.set(figureId, practiced)
@@ -141,8 +161,19 @@ export function createPersonalCatalog({ user, request, favoritesEnabled, practic
   }
 
   return {
-    favoriteIds, practicedIds, loading, favoriteLoading, favoritesLoaded, practiceLoaded,
-    error, favoriteError, busyIds, load, toggleFavorite, updateProgress, isReady,
+    favoriteIds,
+    practicedIds,
+    loading,
+    favoriteLoading,
+    favoritesLoaded,
+    practiceLoaded,
+    error,
+    favoriteError,
+    busyIds,
+    load,
+    toggleFavorite,
+    updateProgress,
+    isReady,
     favoritesAvailable: computed(() => Boolean(user.value && favoritesEnabled)),
     practiceAvailable: computed(() => Boolean(user.value && practiceEnabled)),
   }

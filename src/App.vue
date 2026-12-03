@@ -1,15 +1,15 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
-import { authError, currentUser, ensureAuth, isLoggedIn } from './lib/auth.js'
+import ThemeSwitch from '../ThemeSwitch.vue'
+import Footer from './components/Footer.vue'
+import StudioIcon from './components/StudioIcon.vue'
 import { isFeatureEnabled } from './config/features.js'
 import { dances, findDance, findFigureByRouteValue } from './data/danze.js'
-import { isOnline } from './lib/online.js'
 import { ANALYTICS_EVENTS } from './lib/analytics.js'
+import { authError, currentUser, ensureAuth, isLoggedIn } from './lib/auth.js'
 import { recordAnalyticsEvent } from './lib/figures.js'
-import ThemeSwitch from '../ThemeSwitch.vue'
-import StudioIcon from './components/StudioIcon.vue'
-import Footer from './components/Footer.vue'
+import { isOnline } from './lib/online.js'
 import { initializeTheme, isDarkMode, themeError } from './lib/theme.js'
 
 const route = useRoute()
@@ -27,14 +27,16 @@ const baseTitle = 'Salsa & Bachata · Figure'
 const themeController = initializeTheme()
 
 onMounted(() => {
-  if (authEnabled) ensureAuth()
+  if (authEnabled)
+    ensureAuth()
 })
 
 onBeforeUnmount(() => themeController.dispose())
 
 // The figure page belongs to its dance, so the matching tab stays highlighted.
 const activeDance = computed(() => {
-  if (route.name === 'danza') return route.params.danza
+  if (route.name === 'danza')
+    return route.params.danza
   if (route.meta.figurePage) {
     return findFigureByRouteValue(route.params.figura, route.params.danza)?.danza ?? ''
   }
@@ -42,29 +44,38 @@ const activeDance = computed(() => {
 })
 
 const pageTitle = computed(() => {
-  if (route.name === 'danza') return findDance(route.params.danza)?.nome
+  if (route.name === 'danza')
+    return findDance(route.params.danza)?.nome
   if (route.meta.figurePage) {
     return findFigureByRouteValue(route.params.figura, route.params.danza)?.nome
   }
-  if (route.name === 'auth') return 'Accedi'
-  if (isDashboardRoute.value) return 'Dashboard'
+  if (route.name === 'auth')
+    return 'Accedi'
+  if (isDashboardRoute.value)
+    return 'Dashboard'
   return ''
 })
 
 const analyticsPageKey = computed(() => {
-  if (route.name === 'danza') return `danza:${route.params.danza}`
+  if (route.name === 'danza')
+    return `danza:${route.params.danza}`
   if (route.meta.figurePage) {
     const figure = findFigureByRouteValue(route.params.figura, route.params.danza)
     return `figura:${figure?.id ?? route.params.figura}`
   }
-  if (route.name === 'dashboard-section') return `dashboard:${route.params.section}`
-  return route.name ? String(route.name) : ''
+  if (route.name === 'dashboard-section')
+    return `dashboard:${route.params.section}`
+  return route.name
+    ? String(route.name)
+    : ''
 })
 
 watch(
   pageTitle,
   (title) => {
-    document.title = title ? `${title} · ${baseTitle}` : baseTitle
+    document.title = title
+      ? `${title} · ${baseTitle}`
+      : baseTitle
   },
   { immediate: true },
 )
@@ -72,7 +83,8 @@ watch(
 watch(
   [analyticsPageKey, currentUser],
   ([target, user]) => {
-    if (!target || !user?.$id) return
+    if (!target || !user?.$id)
+      return
     recordAnalyticsEvent({
       eventType: ANALYTICS_EVENTS.PAGE_VIEW,
       eventTarget: target,
@@ -90,7 +102,8 @@ function focusMain() {
 
 function trackNavigation(target) {
   const userId = currentUser.value?.$id
-  if (!userId) return
+  if (!userId)
+    return
   recordAnalyticsEvent({
     eventType: ANALYTICS_EVENTS.APP_NAV_CLICK,
     eventTarget: target,
@@ -105,45 +118,57 @@ function trackNavigation(target) {
 
     <header class="topbar">
       <RouterLink to="/" class="brand" @click="trackNavigation('home')">
-        <img class="brand-mark" src="/pwa-192.png" alt="" aria-hidden="true" />
+        <img class="brand-mark" src="/pwa-192.png" alt="" aria-hidden="true">
         <span class="brand-name" translate="no">Salsa &amp; Bachata</span>
       </RouterLink>
       <div class="header-actions">
         <ThemeSwitch v-if="themeEnabled" :model-value="isDarkMode" @update:model-value="themeController.setDarkMode" />
-        <RouterLink v-if="authEnabled" class="user-link"
+        <RouterLink
+          v-if="authEnabled" class="user-link"
           :class="{ 'user-link--on': route.name === 'dashboard-section' && route.params.section === 'account' }"
           :to="isLoggedIn ? { name: 'dashboard-section', params: { section: 'account' } } : { name: 'auth' }"
           :aria-label="isLoggedIn ? 'Il mio account' : 'Accedi'"
-          @click="trackNavigation(isLoggedIn ? 'account' : 'auth')">
+          @click="trackNavigation(isLoggedIn ? 'account' : 'auth')"
+        >
           <StudioIcon name="user" />
         </RouterLink>
       </div>
 
       <nav class="tabs" aria-label="Principale">
-        <RouterLink to="/" class="tab" :class="{ 'tab-on': route.name === 'home' }" @click="trackNavigation('home')"
-          :aria-current="route.name === 'home' ? 'page' : undefined">
+        <RouterLink
+          to="/" class="tab" :class="{ 'tab-on': route.name === 'home' }" :aria-current="route.name === 'home' ? 'page' : undefined"
+          @click="trackNavigation('home')"
+        >
           <StudioIcon name="home" />
           <span>Home</span>
         </RouterLink>
-        <RouterLink v-for="dance in danceList" :key="dance.id" :to="{ name: 'danza', params: { danza: dance.id } }"
+        <RouterLink
+          v-for="dance in danceList" :key="dance.id" :to="{ name: 'danza', params: { danza: dance.id } }"
           class="tab" :class="{ 'tab-on': activeDance === dance.id }" :data-dance="dance.id"
-          @click="trackNavigation(`dance:${dance.id}`)" :aria-current="activeDance === dance.id ? 'page' : undefined">
-          <span class="tab-dance-icon" :style="{
-            maskImage: `url(${danceIcons[dance.id]})`,
-            WebkitMaskImage: `url(${danceIcons[dance.id]})`,
-          }" aria-hidden="true"></span>
+          :aria-current="activeDance === dance.id ? 'page' : undefined" @click="trackNavigation(`dance:${dance.id}`)"
+        >
+          <span
+            class="tab-dance-icon" :style="{
+              maskImage: `url(${danceIcons[dance.id]})`,
+              WebkitMaskImage: `url(${danceIcons[dance.id]})`,
+            }" aria-hidden="true"
+          />
           <span>{{ dance.nome }}</span>
         </RouterLink>
-        <RouterLink v-if="authEnabled" :to="isLoggedIn ? { name: 'dashboard' } : { name: 'auth' }" class="tab"
+        <RouterLink
+          v-if="authEnabled" :to="isLoggedIn ? { name: 'dashboard' } : { name: 'auth' }" class="tab"
           :class="{ 'tab--dashboard': isLoggedIn, 'tab-on': route.name === 'auth' || isDashboardRoute }"
+          :aria-current="route.name === 'auth' || isDashboardRoute ? 'page' : undefined"
           @click="trackNavigation(isLoggedIn ? 'dashboard' : 'auth')"
-          :aria-current="route.name === 'auth' || isDashboardRoute ? 'page' : undefined">
+        >
           <StudioIcon :name="isLoggedIn ? 'grid' : 'user'" />
           <span>{{ isLoggedIn ? 'Dashboard' : 'Accedi' }}</span>
         </RouterLink>
       </nav>
     </header>
-    <p v-if="themeError" class="theme-notice" role="status">{{ themeError }}</p>
+    <p v-if="themeError" class="theme-notice" role="status">
+      {{ themeError }}
+    </p>
     <p v-if="!isOnline" class="offline" role="status">
       Sei offline.<template v-if="offlineEnabled">
         <RouterLink to="/offline">Apri i dettagli salvati per la pratica</RouterLink>.
@@ -252,7 +277,7 @@ function trackNavigation(target) {
   background: var(--brand-soft);
 }
 
-.app>main {
+.app > main {
   flex: 1 0 auto;
 }
 

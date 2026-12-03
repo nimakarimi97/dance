@@ -19,8 +19,12 @@ const isLoading = ref(false)
 
 const isRegistration = computed(() => mode.value === 'register')
 const redirectDestination = computed(() => {
-  const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : ''
-  return redirect.startsWith('/') ? redirect : '/dashboard'
+  const redirect = typeof route.query.redirect === 'string'
+    ? route.query.redirect
+    : ''
+  return redirect.startsWith('/')
+    ? redirect
+    : '/dashboard'
 })
 
 async function submitAuth() {
@@ -71,46 +75,66 @@ async function handleGoogleSignIn() {
 <template>
   <main class="auth container">
     <section class="card">
-      <h1 class="script">{{ isRegistration ? 'Crea account' : 'Accedi' }}</h1>
-      <p class="sub">Ritrova le tue figure, i preferiti e le liste di pratica.</p>
+      <h1 class="script">
+        {{ isRegistration ? 'Crea account' : 'Accedi' }}
+      </h1>
+      <p class="sub">
+        Ritrova le tue figure, i preferiti e le liste di pratica.
+      </p>
 
       <button type="button" class="btn google" :disabled="isLoading" @click="handleGoogleSignIn">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true">
-          <path fill-rule="evenodd" clip-rule="evenodd"
+        <svg
+          width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <path
+            fill-rule="evenodd" clip-rule="evenodd"
             d="M15.7034 7.91133C14.7554 7.02509 13.4903 6.54228 12.1813 6.56212C9.78605 6.56212 7.75176 8.14611 7.02642 10.279V10.2791C6.64183 11.3968 6.64183 12.6071 7.02642 13.7249H7.02979C7.75849 15.8545 9.78941 17.4385 12.1847 17.4385C13.4211 17.4385 14.4826 17.1285 15.3053 16.5809V16.5787C16.2735 15.9504 16.9348 14.9616 17.1406 13.8439H12.1813V10.3783H20.8414C20.9494 10.9802 21 11.5952 21 12.207C21 14.9443 20.002 17.2586 18.2655 18.826L18.2673 18.8274C16.7458 20.203 14.6576 21 12.1813 21C8.70985 21 5.53527 19.082 3.97666 16.043V16.043C2.67445 13.5 2.67445 10.5039 3.97666 7.96096H3.97668L3.97666 7.96094C5.53527 4.9186 8.70985 3.00061 12.1813 3.00061C14.4619 2.97415 16.6649 3.8141 18.3247 5.34188L15.7034 7.91133Z"
-            fill="currentColor" />
+            fill="currentColor"
+          />
         </svg>
         Continua con Google
       </button>
 
-      <div class="divider"><span>oppure</span></div>
+      <div class="divider">
+        <span>oppure</span>
+      </div>
 
       <form class="form" @submit.prevent="submitAuth">
         <label v-if="isRegistration">
           Nome
-          <input v-model="firstName" type="text" name="given-name" autocomplete="given-name" placeholder="Il tuo nome"
-            maxlength="128" required />
+          <input
+            v-model="firstName" type="text" name="given-name" autocomplete="given-name" placeholder="Il tuo nome"
+            maxlength="128" required
+          >
         </label>
         <label v-if="isRegistration">
           Cognome
-          <input v-model="lastName" type="text" name="family-name" autocomplete="family-name"
-            placeholder="Il tuo cognome" maxlength="128" required />
+          <input
+            v-model="lastName" type="text" name="family-name" autocomplete="family-name"
+            placeholder="Il tuo cognome" maxlength="128" required
+          >
         </label>
         <label>
           Email
-          <input v-model="email" type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="none"
-            :spellcheck="false" placeholder="nome@esempio.com" required />
+          <input
+            v-model="email" type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="none"
+            :spellcheck="false" placeholder="nome@esempio.com" required
+          >
         </label>
         <label>
           Password
           <span class="password-input">
-            <input v-model="password" :type="showPassword ? 'text' : 'password'" name="password"
+            <input
+              v-model="password" :type="showPassword ? 'text' : 'password'" name="password"
               :autocomplete="isRegistration ? 'new-password' : 'current-password'" placeholder="Almeno 8 caratteri"
-              minlength="8" required />
-            <button type="button" class="password-toggle" :aria-pressed="showPassword"
+              minlength="8" required
+            >
+            <button
+              type="button" class="password-toggle" :aria-pressed="showPassword"
               :aria-label="showPassword ? 'Nascondi password' : 'Mostra password'"
-              @click="showPassword = !showPassword">
+              @click="showPassword = !showPassword"
+            >
               <svg v-if="showPassword" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8" />
                 <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 3.9M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1 0 1.9-.2 2.8-.5" />
@@ -125,14 +149,18 @@ async function handleGoogleSignIn() {
         <label v-if="isRegistration">
           Conferma password
           <span class="password-input">
-            <input v-model="confirmPassword" :type="showConfirmPassword ? 'text' : 'password'" name="confirmPassword"
+            <input
+              v-model="confirmPassword" :type="showConfirmPassword ? 'text' : 'password'" name="confirmPassword"
               autocomplete="new-password" placeholder="Ripeti la password" minlength="8"
               :aria-invalid="confirmPassword.length > 0 && password !== confirmPassword"
               :aria-describedby="confirmPassword.length > 0 && password !== confirmPassword ? 'password-mismatch' : undefined"
-              required />
-            <button type="button" class="password-toggle" :aria-pressed="showConfirmPassword"
+              required
+            >
+            <button
+              type="button" class="password-toggle" :aria-pressed="showConfirmPassword"
               :aria-label="showConfirmPassword ? 'Nascondi conferma password' : 'Mostra conferma password'"
-              @click="showConfirmPassword = !showConfirmPassword">
+              @click="showConfirmPassword = !showConfirmPassword"
+            >
               <svg v-if="showConfirmPassword" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8" />
                 <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 3.9M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1 0 1.9-.2 2.8-.5" />

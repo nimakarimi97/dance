@@ -2,7 +2,8 @@ const POSTER_SECONDS = 2.5
 const POSTER_WIDTH = 960
 
 export function posterTime(duration) {
-  if (!(duration > 0)) return 0
+  if (!(duration > 0))
+    return 0
   return Math.min(POSTER_SECONDS, duration / 2)
 }
 
@@ -24,7 +25,8 @@ export function capturePoster(src) {
       reject(new Error('Anteprima video non disponibile.'))
     }, { once: true })
     video.addEventListener('loadedmetadata', () => {
-      if (!video.videoWidth) return reject(new Error('Anteprima video non disponibile.'))
+      if (!video.videoWidth)
+        return reject(new Error('Anteprima video non disponibile.'))
       video.currentTime = posterTime(video.duration)
     }, { once: true })
     video.addEventListener('seeked', async () => {
@@ -35,7 +37,9 @@ export function capturePoster(src) {
         canvas.height = Math.round(video.videoHeight * scale)
         canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height)
         const blob = await new Promise((done, fail) => canvas.toBlob(
-          result => result ? done(result) : fail(new Error('Anteprima video non disponibile.')),
+          result => result
+            ? done(result)
+            : fail(new Error('Anteprima video non disponibile.')),
           'image/jpeg',
           0.85,
         ))

@@ -1,4 +1,5 @@
 <!-- rtk-instructions v2 -->
+
 # RTK — Token-Optimized CLI
 
 **rtk** is a CLI proxy that filters and compresses command outputs, cutting 60-90% of bash output.
@@ -29,6 +30,7 @@ rtk gain --history    # Per-command savings history
 rtk discover          # Find missed rtk opportunities
 rtk bypass <cmd>      # Run raw (no filtering) but track usage
 ```
+
 <!-- /rtk-instructions -->
 
 ## Appwrite function changes

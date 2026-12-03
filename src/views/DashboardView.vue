@@ -1,20 +1,20 @@
 <script setup>
 import { computed, defineAsyncComponent, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 import { onBeforeRouteUpdate, RouterLink, useRoute, useRouter } from 'vue-router'
-import { currentUser, isAdmin, isSuperAdmin, signOut } from '../lib/auth.js'
-import { figures, findFigure, refreshFigures, useFigureCatalog } from '../data/danze.js'
-import { ANALYTICS_EVENTS } from '../lib/analytics.js'
-import { recordAnalyticsEvent } from '../lib/figures.js'
-import { deleteAdminFigure } from '../lib/admin-api.js'
-import { isFeatureEnabled } from '../config/features.js'
-import { figureLocation } from '../lib/route-locations.js'
-import DashboardCatalog from '../components/DashboardCatalog.vue'
 import AdminUserRoles from '../components/AdminUserRoles.vue'
-import FigureEditor from '../components/FigureEditor.vue'
-import StudioIcon from '../components/StudioIcon.vue'
-import PersonalPractice from '../components/PersonalPractice.vue'
+import DashboardCatalog from '../components/DashboardCatalog.vue'
 import DashboardNavigation from '../components/DashboardNavigation.vue'
 import FavoritesPanel from '../components/FavoritesPanel.vue'
+import FigureEditor from '../components/FigureEditor.vue'
+import PersonalPractice from '../components/PersonalPractice.vue'
+import StudioIcon from '../components/StudioIcon.vue'
+import { isFeatureEnabled } from '../config/features.js'
+import { figures, findFigure, refreshFigures, useFigureCatalog } from '../data/danze.js'
+import { deleteAdminFigure } from '../lib/admin-api.js'
+import { ANALYTICS_EVENTS } from '../lib/analytics.js'
+import { currentUser, isAdmin, isSuperAdmin, signOut } from '../lib/auth.js'
+import { recordAnalyticsEvent } from '../lib/figures.js'
+import { figureLocation } from '../lib/route-locations.js'
 
 const AdminAnalytics = defineAsyncComponent(() => import('../components/AdminAnalytics.vue'))
 const AdminAnalyticsSnapshot = defineAsyncComponent(() => import('../components/AdminAnalyticsSnapshot.vue'))
@@ -43,7 +43,9 @@ const userRolesEnabled = isFeatureEnabled('userRoles')
 const favoritesEnabled = isFeatureEnabled('favorites')
 
 function defaultSection() {
-  return isAdmin.value || !practiceEnabled ? 'panoramica' : 'pratica'
+  return isAdmin.value || !practiceEnabled
+    ? 'panoramica'
+    : 'pratica'
 }
 
 const activeSection = shallowRef(defaultSection())
@@ -58,7 +60,8 @@ const sectionTitles = {
   account: 'Il mio account',
 }
 const sectionTitle = computed(() => activeSection.value === 'catalogo' && !isAdmin.value
-  ? 'Esplora figure' : sectionTitles[activeSection.value])
+  ? 'Esplora figure'
+  : sectionTitles[activeSection.value])
 const sectionDescriptions = {
   panoramica: 'Panoramica del repertorio e progressi video.',
   pratica: 'Liste personali e progressi di apprendimento.',
@@ -75,13 +78,26 @@ const sectionDescription = computed(
     : sectionDescriptions[activeSection.value] || 'Gestisci il tuo spazio personale.',
 )
 const sectionItems = computed(() => {
-  const items = [{ id: 'panoramica', label: 'Panoramica', icon: 'grid' }]
-  if (practiceEnabled) items.push({ id: 'pratica', label: 'La mia pratica', icon: 'music' })
-  if (favoritesEnabled) items.push({ id: 'preferiti', label: 'Preferiti', icon: 'bookmark' })
-  if (catalogEnabled) items.push({ id: 'catalogo', label: isAdmin.value ? 'Catalogo' : 'Esplora figure', icon: 'library' })
-  if (isAdmin.value && adminOperationsEnabled) items.push({ id: 'operazioni', label: 'Import e audit', icon: 'edit' })
-  if (isAdmin.value && analyticsEnabled) items.push({ id: 'visualizzazioni', label: 'Statistiche', icon: 'video' })
-  if (isSuperAdmin.value && userRolesEnabled) items.push({ id: 'utenti', label: 'Utenti', icon: 'user' })
+  const items = [
+    { id: 'panoramica', label: 'Panoramica', icon: 'grid' },
+  ]
+  if (practiceEnabled)
+    items.push({ id: 'pratica', label: 'La mia pratica', icon: 'music' })
+  if (favoritesEnabled)
+    items.push({ id: 'preferiti', label: 'Preferiti', icon: 'bookmark' })
+  if (catalogEnabled) {
+    items.push({
+      id: 'catalogo',
+      label: isAdmin.value ? 'Catalogo' : 'Esplora figure',
+      icon: 'library',
+    })
+  }
+  if (isAdmin.value && adminOperationsEnabled)
+    items.push({ id: 'operazioni', label: 'Import e audit', icon: 'edit' })
+  if (isAdmin.value && analyticsEnabled)
+    items.push({ id: 'visualizzazioni', label: 'Statistiche', icon: 'video' })
+  if (isSuperAdmin.value && userRolesEnabled)
+    items.push({ id: 'utenti', label: 'Utenti', icon: 'user' })
   return items
 })
 let editorTrigger = null
@@ -92,30 +108,40 @@ const initials = computed(() =>
     .trim()
     .split(/\s+/)
     .slice(0, 2)
-    .map((part) => part[0])
+    .map(part => part[0])
     .join('')
     .toUpperCase(),
 )
-const withVideo = computed(() => figures.value.filter((figure) => figure.videoFileId || figure.youtubeId).length)
+const withVideo = computed(() => figures.value.filter(figure => figure.videoFileId || figure.youtubeId).length)
 const missingVideo = computed(() => figures.value.length - withVideo.value)
 const videoCoverage = computed(() =>
-  figures.value.length ? Math.round((withVideo.value / figures.value.length) * 100) : 0,
+  figures.value.length
+    ? Math.round((withVideo.value / figures.value.length) * 100)
+    : 0,
 )
 const coverageMessage = computed(() => {
-  if (loading.value || error.value) return 'I dati saranno disponibili con il catalogo.'
-  if (missingVideo.value) return 'Aggiungi i video mancanti per passare dalla teoria alla pista.'
+  if (loading.value || error.value)
+    return 'I dati saranno disponibili con il catalogo.'
+  if (missingVideo.value)
+    return 'Aggiungi i video mancanti per passare dalla teoria alla pista.'
   return figures.value.length
     ? 'Ogni figura ha il suo video. Il repertorio è pronto.'
     : 'Il primo video darà vita al tuo catalogo.'
 })
 const joinedDate = computed(() => {
   const date = currentUser.value?.registration
-  return date ? new Intl.DateTimeFormat('it', { month: 'long', year: 'numeric' }).format(new Date(date)) : null
+  return date
+    ? new Intl.DateTimeFormat('it', { month: 'long', year: 'numeric' }).format(new Date(date))
+    : null
 })
 
 async function showSection(id) {
-  if (id === activeSection.value) return
-  await router.push({ name: 'dashboard-section', params: { section: id } })
+  if (id === activeSection.value)
+    return
+  await router.push({
+    name: 'dashboard-section',
+    params: { section: id },
+  })
 }
 
 onBeforeRouteUpdate((to) => {
@@ -126,12 +152,17 @@ onBeforeRouteUpdate((to) => {
 
 watch(() => route.params.section, async (section) => {
   const id = section === 'account' || sectionItems.value.some(item => item.id === section)
-    ? section : defaultSection()
+    ? section
+    : defaultSection()
   if (id !== section) {
-    await router.replace({ name: 'dashboard-section', params: { section: id } })
+    await router.replace({
+      name: 'dashboard-section',
+      params: { section: id },
+    })
     return
   }
-  if (id === activeSection.value) return
+  if (id === activeSection.value)
+    return
   if (currentUser.value?.$id) {
     recordAnalyticsEvent({
       eventType: ANALYTICS_EVENTS.DASHBOARD_NAV_CLICK,
@@ -146,7 +177,8 @@ watch(() => route.params.section, async (section) => {
 }, { immediate: true })
 
 function openEditor(figure = null) {
-  if (!isAdmin.value || !figureEditorEnabled) return
+  if (!isAdmin.value || !figureEditorEnabled)
+    return
   editorTrigger = document.activeElement
   selectedFigure.value = figure
   savedId.value = ''
@@ -176,7 +208,8 @@ async function onSaved(id) {
 }
 
 async function deleteFigure(figure) {
-  if (!isAdmin.value || deletingFigureId.value) return
+  if (!isAdmin.value || deletingFigureId.value)
+    return
   const id = figure.id || figure.$id
   if (!id || !figure.$updatedAt) {
     deleteError.value = 'Impossibile verificare la versione della figura. Ricarica il catalogo.'
@@ -198,7 +231,11 @@ async function deleteFigure(figure) {
 
 function showMissingVideos() {
   videoFilter.value = 'missing'
-  router.push({ name: 'dashboard-section', params: { section: 'catalogo' }, query: { video: 'missing' } })
+  router.push({
+    name: 'dashboard-section',
+    params: { section: 'catalogo' },
+    query: { video: 'missing' },
+  })
 }
 
 async function signOutUser() {
@@ -217,15 +254,23 @@ async function signOutUser() {
 
 <template>
   <main class="dashboard studio-theme">
-    <DashboardNavigation :items="sectionItems" :active="activeSection"
-      :count="!loading && !error ? figures.length : null" @select="showSection" />
+    <DashboardNavigation
+      :items="sectionItems" :active="activeSection"
+      :count="!loading && !error ? figures.length : null" @select="showSection"
+    />
 
     <div class="workspace-main">
       <header class="workspace-header">
         <div>
-          <p class="greeting">Bentornato, {{ firstName }}</p>
-          <h1 ref="section-heading" tabindex="-1">{{ sectionTitle }}</h1>
-          <p class="header-description">{{ sectionDescription }}</p>
+          <p class="greeting">
+            Bentornato, {{ firstName }}
+          </p>
+          <h1 ref="section-heading" tabindex="-1">
+            {{ sectionTitle }}
+          </h1>
+          <p class="header-description">
+            {{ sectionDescription }}
+          </p>
         </div>
       </header>
 
@@ -272,47 +317,66 @@ async function signOutUser() {
         <div class="overview-grid">
           <section class="coverage-panel" aria-labelledby="coverage-title">
             <div class="panel-heading">
-              <h2 id="coverage-title">Il catalogo prende forma</h2>
+              <h2 id="coverage-title">
+                Il catalogo prende forma
+              </h2>
               <StudioIcon name="video" />
             </div>
             <div class="coverage-value">
               <strong>{{ loading || error ? '—' : `${videoCoverage}%` }}</strong><span>delle figure ha un video</span>
             </div>
-            <progress v-if="!loading && !error" :value="withVideo" :max="figures.length || 1"
-              aria-label="Figure con video" />
+            <progress
+              v-if="!loading && !error" :value="withVideo" :max="figures.length || 1"
+              aria-label="Figure con video"
+            />
             <p>{{ coverageMessage }}</p>
-            <button v-if="catalogEnabled && missingVideo && !loading && !error" type="button" class="text-action"
-              @click="showMissingVideos">
+            <button
+              v-if="catalogEnabled && missingVideo && !loading && !error" type="button" class="text-action"
+              @click="showMissingVideos"
+            >
               Vedi le figure senza video
               <StudioIcon name="arrow" />
             </button>
           </section>
         </div>
         <AdminAnalyticsSnapshot v-if="isAdmin && analyticsEnabled" @open-analytics="showSection('visualizzazioni')" />
-
       </template>
 
-      <p v-if="activeSection === 'catalogo' && deleteError" class="account-error" role="alert">{{ deleteError }}</p>
-      <p v-if="activeSection === 'catalogo' && deleteMessage" role="status">{{ deleteMessage }}</p>
-      <DashboardCatalog v-if="activeSection === 'catalogo'" :figures="figures" :loading="loading" :error="error"
-        :admin="isAdmin && figureEditorEnabled" :deleting-id="deletingFigureId" :user-id="currentUser?.$id"
-        v-model:video-filter="videoFilter" @create="openEditor()" @edit="openEditor" @delete="deleteFigure"
-        @retry="retry" />
+      <p v-if="activeSection === 'catalogo' && deleteError" class="account-error" role="alert">
+        {{ deleteError }}
+      </p>
+      <p v-if="activeSection === 'catalogo' && deleteMessage" role="status">
+        {{ deleteMessage }}
+      </p>
+      <DashboardCatalog
+        v-if="activeSection === 'catalogo'" v-model:video-filter="videoFilter" :figures="figures" :loading="loading"
+        :error="error" :admin="isAdmin && figureEditorEnabled" :deleting-id="deletingFigureId"
+        :user-id="currentUser?.$id" @create="openEditor()" @edit="openEditor" @delete="deleteFigure"
+        @retry="retry"
+      />
 
-      <PersonalPractice v-if="activeSection === 'pratica'" ref="personal-practice" :figures="figures"
-        :catalog-loading="loading" :catalog-error="error" />
-      <FavoritesPanel v-if="activeSection === 'preferiti'" :figures="figures" :catalog-loading="loading"
-        :catalog-error="error" />
+      <PersonalPractice
+        v-if="activeSection === 'pratica'" ref="personal-practice" :figures="figures"
+        :catalog-loading="loading" :catalog-error="error"
+      />
+      <FavoritesPanel
+        v-if="activeSection === 'preferiti'" :figures="figures" :catalog-loading="loading"
+        :catalog-error="error"
+      />
       <AdminAnalytics v-if="isAdmin && activeSection === 'visualizzazioni'" />
       <AdminUserRoles v-if="isSuperAdmin && activeSection === 'utenti'" />
-      <AdminFigureOperations v-if="isAdmin && activeSection === 'operazioni'" :figures="figures"
-        @changed="refreshFigures" />
+      <AdminFigureOperations
+        v-if="isAdmin && activeSection === 'operazioni'" :figures="figures"
+        @changed="refreshFigures"
+      />
 
       <section v-if="activeSection === 'account'" id="account" class="account-panel" aria-labelledby="account-title">
         <div class="account-person">
           <span class="avatar">{{ initials }}</span>
           <div>
-            <h2 id="account-title">{{ currentUser?.name || 'Il mio account' }}</h2>
+            <h2 id="account-title">
+              {{ currentUser?.name || 'Il mio account' }}
+            </h2>
             <p>{{ currentUser?.email }}</p>
             <span class="account-role">
               <StudioIcon :name="isAdmin ? 'shield' : 'user'" />{{ isAdmin ? 'Amministratore' : 'Utente registrato'
@@ -405,7 +469,10 @@ async function signOutUser() {
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-  transition: transform 0.15s ease, border-color 0.2s ease, background-color 0.2s ease;
+  transition:
+    transform 0.15s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease;
 }
 
 .studio-button.primary {
@@ -447,7 +514,7 @@ async function signOutUser() {
   font-size: 0.88rem;
 }
 
-.save-notice>span {
+.save-notice > span {
   flex: 1;
 }
 
@@ -549,7 +616,7 @@ async function signOutUser() {
   line-height: 1.4;
 }
 
-.panel-heading>.studio-icon {
+.panel-heading > .studio-icon {
   color: var(--studio-muted);
 }
 
@@ -599,7 +666,7 @@ async function signOutUser() {
   background: linear-gradient(90deg, var(--studio-accent), var(--studio-accent-2));
 }
 
-.coverage-panel>p {
+.coverage-panel > p {
   font-size: 0.875rem;
   color: var(--studio-muted);
   line-height: 1.6;
@@ -645,7 +712,7 @@ async function signOutUser() {
   min-width: 0;
 }
 
-.account-person>div {
+.account-person > div {
   min-width: 0;
 }
 

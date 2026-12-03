@@ -1,13 +1,15 @@
 import { ID, Query } from 'appwrite'
-import { appwriteConfig, client, storage, tablesDB } from './appwrite.js'
-import { ANALYTICS_EVENTS } from './analytics.js'
-import { saveAdminFigure } from './admin-api.js'
 import { isFeatureEnabled } from '../config/features.js'
+import { saveAdminFigure } from './admin-api.js'
+import { ANALYTICS_EVENTS } from './analytics.js'
+import { appwriteConfig, client, storage, tablesDB } from './appwrite.js'
 
-const table = () => ({
-  databaseId: appwriteConfig.databaseId,
-  tableId: appwriteConfig.figuresTableId,
-})
+function table() {
+  return {
+    databaseId: appwriteConfig.databaseId,
+    tableId: appwriteConfig.figuresTableId,
+  }
+}
 
 export async function listFigures() {
   const rows = []
@@ -15,7 +17,15 @@ export async function listFigures() {
   do {
     page = await tablesDB.listRows({
       ...table(),
-      queries: [Query.limit(100), Query.orderAsc('$id'), ...(rows.length ? [Query.cursorAfter(rows.at(-1).$id)] : [])],
+      queries: [
+        Query.limit(100),
+        Query.orderAsc('$id'),
+        ...(rows.length
+          ? [
+              Query.cursorAfter(rows.at(-1).$id),
+            ]
+          : []),
+      ],
     })
     rows.push(...page.rows)
   } while (page.rows.length === 100)
@@ -23,7 +33,10 @@ export async function listFigures() {
 }
 
 export async function getFigureDetails(id) {
-  const row = await tablesDB.getRow({ ...table(), rowId: id })
+  const row = await tablesDB.getRow({
+    ...table(),
+    rowId: id,
+  })
   return { ...row, id: row.$id }
 }
 
@@ -36,10 +49,13 @@ export async function recordFigureView(figureId, userId) {
 }
 
 export async function recordAnalyticsEvent({ eventType, userId, figureId, eventTarget }) {
-  if (!userId || !isFeatureEnabled('analytics')) return
+  if (!userId || !isFeatureEnabled('analytics'))
+    return
   const data = { eventType, userId }
-  if (figureId) data.figureId = figureId
-  if (eventTarget) data.eventTarget = eventTarget
+  if (figureId)
+    data.figureId = figureId
+  if (eventTarget)
+    data.eventTarget = eventTarget
   try {
     await tablesDB.createRow({
       databaseId: appwriteConfig.databaseId,
@@ -60,7 +76,14 @@ export async function listAnalyticsEvents() {
     page = await tablesDB.listRows({
       databaseId: appwriteConfig.databaseId,
       tableId: 'figure_views',
-      queries: [Query.limit(100), ...(events.length ? [Query.cursorAfter(events.at(-1).$id)] : [])],
+      queries: [
+        Query.limit(100),
+        ...(events.length
+          ? [
+              Query.cursorAfter(events.at(-1).$id),
+            ]
+          : []),
+      ],
     })
     events.push(...page.rows)
   } while (page.rows.length === 100)
@@ -72,8 +95,10 @@ export const VIDEO_EXTENSIONS = ['mp4', 'webm', 'mov']
 export const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp']
 
 function validateFile(file, extensions) {
-  if (!file) return
-  if (!file.size || file.size > MAX_MEDIA_SIZE) throw new Error('Ogni file deve essere tra 1 byte e 50 MB.')
+  if (!file)
+    return
+  if (!file.size || file.size > MAX_MEDIA_SIZE)
+    throw new Error('Ogni file deve essere tra 1 byte e 50 MB.')
   if (!extensions.includes(file.name.split('.').pop().toLowerCase())) {
     throw new Error(`Formato non supportato. Usa: ${extensions.join(', ')}.`)
   }
@@ -84,10 +109,17 @@ export async function saveFigure({ id, data, video, image, expectedUpdatedAt }) 
   validateFile(image, IMAGE_EXTENSIONS)
   const uploaded = []
   try {
-    for (const [file, key] of [[video, 'videoFileId'], [image, 'imageFileId']]) {
-      if (!file) continue
+    for (const [file, key] of [
+      [video, 'videoFileId'],
+      [image, 'imageFileId'],
+    ]) {
+      if (!file)
+        continue
       const result = await storage.createFile({
-        bucketId: appwriteConfig.mediaBucketId, fileId: ID.unique(), file, permissions: [],
+        bucketId: appwriteConfig.mediaBucketId,
+        fileId: ID.unique(),
+        file,
+        permissions: [],
       })
       uploaded.push(result.$id)
       data = { ...data, [key]: result.$id }

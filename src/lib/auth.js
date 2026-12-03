@@ -1,5 +1,5 @@
 import { ID, OAuthProvider } from 'appwrite'
-import { reactive, computed } from 'vue'
+import { computed, reactive } from 'vue'
 import { account } from './appwrite.js'
 import { browserOfflineLibrary, OFFLINE_KEY } from './offline-library.js'
 
@@ -8,8 +8,9 @@ let loading = null
 let generation = 0
 
 if (typeof window !== 'undefined') {
-  window.addEventListener('storage', event => {
-    if (event.key !== OFFLINE_KEY && event.key !== null) return
+  window.addEventListener('storage', (event) => {
+    if (event.key !== OFFLINE_KEY && event.key !== null)
+      return
     try {
       const { owner } = browserOfflineLibrary().read()
       if (state.user && owner !== state.user.$id) {
@@ -52,7 +53,8 @@ async function loadUser() {
       state.user = user
     }
   } catch (error) {
-    if (request !== generation) return
+    if (request !== generation)
+      return
     state.user = null
     if (error.code === 401 && typeof window !== 'undefined') {
       try {
@@ -95,23 +97,32 @@ export function signInWithGoogle() {
 export async function signInWithEmail(email, password) {
   await account.createEmailPasswordSession({ email, password })
   await refreshUser()
-  if (!isLoggedIn.value) throw new Error(state.error || 'Sessione non disponibile. Riprova.')
+  if (!isLoggedIn.value)
+    throw new Error(state.error || 'Sessione non disponibile. Riprova.')
 }
 
 export async function signInWithMagicUrlToken(userId, secret) {
   await account.createSession({ userId, secret })
   await refreshUser()
-  if (!isLoggedIn.value) throw new Error(state.error || 'Sessione non disponibile dopo l’accesso tramite link. Riprova.')
+  if (!isLoggedIn.value)
+    throw new Error(state.error || 'Sessione non disponibile dopo l’accesso tramite link. Riprova.')
 }
 
 export async function registerWithEmail({ firstName, lastName, email, password, confirmPassword }) {
-  if (password !== confirmPassword) throw new Error('Le password non coincidono.')
+  if (password !== confirmPassword)
+    throw new Error('Le password non coincidono.')
   if ([firstName, lastName].some(value => typeof value !== 'string' || !value.trim())) {
     throw new Error('Inserisci nome e cognome.')
   }
   const name = [firstName, lastName].map(value => value.trim()).join(' ')
-  if (name.length > 128) throw new Error('Nome e cognome non possono superare 128 caratteri.')
-  await account.create({ userId: ID.unique(), email, password, name })
+  if (name.length > 128)
+    throw new Error('Nome e cognome non possono superare 128 caratteri.')
+  await account.create({
+    userId: ID.unique(),
+    email,
+    password,
+    name,
+  })
   await signInWithEmail(email, password)
 }
 

@@ -6,14 +6,19 @@ export const isDarkMode = computed(() => theme.value === 'dark')
 export const themeError = shallowRef('')
 
 export function resolveTheme(saved, prefersDark) {
-  return saved === 'light' || saved === 'dark' ? saved : prefersDark ? 'dark' : 'light'
+  return saved === 'light' || saved === 'dark'
+    ? saved
+    : prefersDark ? 'dark' : 'light'
 }
 
 function applyTheme(browser, value) {
   theme.value = value
   browser.document.documentElement.dataset.theme = value
   browser.document.querySelector('meta[name="theme-color"]')?.setAttribute(
-    'content', value === 'dark' ? '#121619' : '#f6f7f8',
+    'content',
+    value === 'dark'
+      ? '#121619'
+      : '#f6f7f8',
   )
 }
 
@@ -34,10 +39,12 @@ export function initializeTheme(environment = window) {
   }
   applyTheme(browser, resolveTheme(saved, preference.matches))
   function systemChanged(event) {
-    if (saved !== 'light' && saved !== 'dark') applyTheme(browser, resolveTheme(null, event.matches))
+    if (saved !== 'light' && saved !== 'dark')
+      applyTheme(browser, resolveTheme(null, event.matches))
   }
   function storageChanged(event) {
-    if (event.key !== THEME_KEY && event.key !== null) return
+    if (event.key !== THEME_KEY && event.key !== null)
+      return
     saved = event.newValue
     applyTheme(browser, resolveTheme(saved, preference.matches))
   }

@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { ensureAuth, refreshUser, isLoggedIn, isAdmin, isSuperAdmin } from './lib/auth.js'
 import { isFeatureEnabled } from './config/features.js'
+import { ensureAuth, isAdmin, isLoggedIn, isSuperAdmin, refreshUser } from './lib/auth.js'
 import AuthFailureView from './views/AuthFailureView.vue'
 import AuthSuccessView from './views/AuthSuccessView.vue'
 import AuthView from './views/AuthView.vue'
@@ -16,7 +16,12 @@ export const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/', name: 'home', component: HomeView },
-    { path: '/offline', name: 'offline', component: OfflineView, meta: { feature: 'offline' } },
+    {
+      path: '/offline',
+      name: 'offline',
+      component: OfflineView,
+      meta: { feature: 'offline' },
+    },
     {
       path: '/:danza(salsa|bachata)',
       name: 'danza',
@@ -34,7 +39,10 @@ export const router = createRouter({
     {
       path: '/danza/:danza',
       name: 'danza-legacy',
-      redirect: to => ({ name: 'danza', params: { danza: to.params.danza } }),
+      redirect: to => ({
+        name: 'danza',
+        params: { danza: to.params.danza },
+      }),
     },
     {
       path: '/figura/:figura',
@@ -50,9 +58,24 @@ export const router = createRouter({
       props: route => ({ figura: route.params.figura }),
       meta: { figurePage: true, legacyFigureRoute: true, requiresAuth: contentRequiresAuth },
     },
-    { path: '/auth', name: 'auth', component: AuthView, meta: { feature: 'auth', guestOnly: true } },
-    { path: '/auth/success', name: 'auth-success', component: AuthSuccessView, meta: { feature: 'auth' } },
-    { path: '/auth/failure', name: 'auth-failure', component: AuthFailureView, meta: { feature: 'auth' } },
+    {
+      path: '/auth',
+      name: 'auth',
+      component: AuthView,
+      meta: { feature: 'auth', guestOnly: true },
+    },
+    {
+      path: '/auth/success',
+      name: 'auth-success',
+      component: AuthSuccessView,
+      meta: { feature: 'auth' },
+    },
+    {
+      path: '/auth/failure',
+      name: 'auth-failure',
+      component: AuthFailureView,
+      meta: { feature: 'auth' },
+    },
     {
       path: '/dashboard',
       name: 'dashboard',
@@ -71,20 +94,30 @@ export const router = createRouter({
   scrollBehavior: () => ({ top: 0 }),
 })
 
-router.beforeEach(async to => {
+router.beforeEach(async (to) => {
   const { feature, requiresAuth, guestOnly } = to.meta
 
-  if (feature && !isFeatureEnabled(feature)) return { name: 'home' }
-  if (requiresAuth && !isFeatureEnabled('auth')) return { name: 'home' }
-  if (!requiresAuth && !guestOnly) return true
+  if (feature && !isFeatureEnabled(feature))
+    return { name: 'home' }
+  if (requiresAuth && !isFeatureEnabled('auth'))
+    return { name: 'home' }
+  if (!requiresAuth && !guestOnly)
+    return true
 
-  await (requiresAuth ? refreshUser() : ensureAuth())
+  await (requiresAuth
+    ? refreshUser()
+    : ensureAuth())
 
   if (requiresAuth && !isLoggedIn.value) {
-    return { name: 'auth', query: { redirect: to.fullPath } }
+    return {
+      name: 'auth',
+      query: { redirect: to.fullPath },
+    }
   }
   if (to.name === 'dashboard') {
-    const defaultSection = !isAdmin.value && isFeatureEnabled('practice') ? 'pratica' : 'panoramica'
+    const defaultSection = !isAdmin.value && isFeatureEnabled('practice')
+      ? 'pratica'
+      : 'panoramica'
     const legacySection = to.query.sezione
     const section = [
       'panoramica',
@@ -99,16 +132,26 @@ router.beforeEach(async to => {
       ? legacySection
       : defaultSection
 
-    return { name: 'dashboard-section', params: { section } }
+    return {
+      name: 'dashboard-section',
+      params: { section },
+    }
   }
   if (to.name === 'dashboard-section') {
     if (to.params.section === 'visualizzazioni' && !isAdmin.value) {
-      return { name: 'dashboard-section', params: { section: 'panoramica' } }
+      return {
+        name: 'dashboard-section',
+        params: { section: 'panoramica' },
+      }
     }
     if (to.params.section === 'utenti' && !isSuperAdmin.value) {
-      return { name: 'dashboard-section', params: { section: 'panoramica' } }
+      return {
+        name: 'dashboard-section',
+        params: { section: 'panoramica' },
+      }
     }
   }
-  if (guestOnly && isLoggedIn.value) return { name: 'dashboard' }
+  if (guestOnly && isLoggedIn.value)
+    return { name: 'dashboard' }
   return true
 })

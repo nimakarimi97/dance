@@ -2,7 +2,8 @@ import { onBeforeUnmount, onMounted } from 'vue'
 
 export function useUnsavedWarning(isDirty) {
   function warn(event) {
-    if (!isDirty()) return
+    if (!isDirty())
+      return
     event.preventDefault()
     event.returnValue = ''
   }

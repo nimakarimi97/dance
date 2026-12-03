@@ -1,28 +1,43 @@
-import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { it } from 'vitest'
 import { initializeTheme, isDarkMode, resolveTheme, THEME_KEY, themeError } from '../src/lib/theme.js'
 
 function environment(saved = null, dark = false) {
   const listeners = new Map()
   const systemListeners = new Map()
-  const values = new Map(saved ? [[THEME_KEY, saved]] : [])
-  const meta = { setAttribute: (key, value) => { meta[key] = value } }
+  const values = new Map(saved
+    ? [
+        [THEME_KEY, saved],
+      ]
+    : [])
+  const meta = {
+    setAttribute: (key, value) => { meta[key] = value },
+  }
   const preference = {
     matches: dark,
     addEventListener: (key, callback) => systemListeners.set(key, callback),
     removeEventListener: key => systemListeners.delete(key),
   }
   return {
-    document: { documentElement: { dataset: {} }, querySelector: () => meta },
-    localStorage: { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) },
+    document: {
+      documentElement: { dataset: {} },
+      querySelector: () => meta,
+    },
+    localStorage: {
+      getItem: key => values.get(key) ?? null,
+      setItem: (key, value) => values.set(key, value),
+    },
     matchMedia: () => preference,
     addEventListener: (key, callback) => listeners.set(key, callback),
     removeEventListener: key => listeners.delete(key),
-    values, listeners, systemListeners, meta,
+    values,
+    listeners,
+    systemListeners,
+    meta,
   }
 }
 
-test('theme follows the system unless a valid saved preference exists', () => {
+it('theme follows the system unless a valid saved preference exists', () => {
   assert.equal(resolveTheme(null, true), 'dark')
   assert.equal(resolveTheme('invalid', false), 'light')
   assert.equal(resolveTheme('light', true), 'light')
@@ -41,7 +56,7 @@ test('theme follows the system unless a valid saved preference exists', () => {
   assert.equal(browser.listeners.size + browser.systemListeners.size, 0)
 })
 
-test('theme preference stays in sync between tabs and resets to the system when cleared', () => {
+it('theme preference stays in sync between tabs and resets to the system when cleared', () => {
   const browser = environment('dark', false)
   const controller = initializeTheme(browser)
   browser.listeners.get('storage')({ key: 'unrelated', newValue: 'light' })
@@ -54,11 +69,15 @@ test('theme preference stays in sync between tabs and resets to the system when 
   controller.dispose()
 })
 
-test('unavailable storage reports the problem without blocking theme changes', (t) => {
+it('unavailable storage reports the problem without blocking theme changes', (t) => {
   t.mock.method(console, 'error', () => {})
   const browser = environment()
-  browser.localStorage.getItem = () => { throw new Error('Storage blocked') }
-  browser.localStorage.setItem = () => { throw new Error('Storage blocked') }
+  browser.localStorage.getItem = () => {
+    throw new Error('Storage blocked')
+  }
+  browser.localStorage.setItem = () => {
+    throw new Error('Storage blocked')
+  }
   const controller = initializeTheme(browser)
   controller.setDarkMode(true)
   assert.equal(isDarkMode.value, true)

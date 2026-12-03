@@ -65,9 +65,15 @@ const guides = {
 }
 
 const guide = computed(() => {
-  if (info.platform === 'ios') return info.browser === 'safari' ? guides['ios-safari'] : guides['ios-other']
-  if (info.browser === 'chrome') return guides['android-chrome']
-  if (info.browser === 'samsung') return guides['android-samsung']
+  if (info.platform === 'ios') {
+    return info.browser === 'safari'
+      ? guides['ios-safari']
+      : guides['ios-other']
+  }
+  if (info.browser === 'chrome')
+    return guides['android-chrome']
+  if (info.browser === 'samsung')
+    return guides['android-samsung']
   return guides['android-other']
 })
 
@@ -86,7 +92,9 @@ function dismiss() {
     <h2 id="install-title" class="install-title">
       Aggiungi l’app alla schermata Home
     </h2>
-    <p class="install-intro">Così la trovi come una normale app, anche senza aprire il browser.</p>
+    <p class="install-intro">
+      Così la trovi come una normale app, anche senza aprire il browser.
+    </p>
     <p class="install-platform">
       Dispositivo rilevato: <strong>{{ guide.title }}</strong>
     </p>

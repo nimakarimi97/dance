@@ -1,7 +1,9 @@
 // Feature flags. Each one can be overridden with VITE_FEATURE_<NAME>=true|false; any other value uses the default.
-const flag = (value, defaultValue) => {
-  if (value === 'true') return true
-  if (value === 'false') return false
+function flag(value, defaultValue) {
+  if (value === 'true')
+    return true
+  if (value === 'false')
+    return false
   return defaultValue
 }
 

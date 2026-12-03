@@ -1,27 +1,13 @@
 <script>
-import '@videojs/html/i18n'
-import '@videojs/html/i18n/locales/it/register'
 import { registerI18n } from '@videojs/html/i18n'
-
-registerI18n('en', {
-  dancePlayer: {
-    retry: 'Retry video', mediaError: 'This video could not be played. Retry or check the video format.',
-    rateError: 'Playback speed could not be changed. Please retry.',
-    fullscreenError: 'Fullscreen could not be opened. Please retry.',
-    reloadError: 'This video could not be reloaded. Please retry.',
-  },
-})
-registerI18n('it', {
-  dancePlayer: {
-    retry: 'Riprova video', mediaError: 'Impossibile riprodurre il video. Riprova o verifica il formato del file.',
-    rateError: 'Impossibile cambiare velocità. Riprova.',
-    fullscreenError: 'Impossibile aprire lo schermo intero. Riprova.',
-    reloadError: 'Impossibile ricaricare il video. Riprova.',
-  },
-})
+import '@videojs/html/i18n/locales/it/register'
 </script>
 
 <script setup>
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
+import { capturePoster } from '../lib/video-poster.js'
+import StudioIcon from './StudioIcon.vue'
+import StudioLoader from './StudioLoader.vue'
 import '@videojs/html/video/player'
 import '@videojs/html/ui/container'
 import '@videojs/html/ui/play-button'
@@ -38,16 +24,30 @@ import '@videojs/html/ui/time-group'
 import '@videojs/html/ui/time-separator'
 import '@videojs/html/ui/hotkey'
 import '@videojs/html/ui/status-announcer'
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
-import StudioIcon from './StudioIcon.vue'
-import StudioLoader from './StudioLoader.vue'
-import { capturePoster } from '../lib/video-poster.js'
 
 const props = defineProps({
   source: { type: String, required: true },
   title: { type: String, required: true },
 })
 const emit = defineEmits(['error'])
+registerI18n('en', {
+  dancePlayer: {
+    retry: 'Retry video',
+    mediaError: 'This video could not be played. Retry or check the video format.',
+    rateError: 'Playback speed could not be changed. Please retry.',
+    fullscreenError: 'Fullscreen could not be opened. Please retry.',
+    reloadError: 'This video could not be reloaded. Please retry.',
+  },
+})
+registerI18n('it', {
+  dancePlayer: {
+    retry: 'Riprova video',
+    mediaError: 'Impossibile riprodurre il video. Riprova o verifica il formato del file.',
+    rateError: 'Impossibile cambiare velocità. Riprova.',
+    fullscreenError: 'Impossibile aprire lo schermo intero. Riprova.',
+    reloadError: 'Impossibile ricaricare il video. Riprova.',
+  },
+})
 
 const player = ref(null)
 const surface = ref(null)
@@ -63,17 +63,21 @@ let unsubscribe = null
 let previousOverflow = ''
 
 function clearPoster() {
-  if (poster.value) URL.revokeObjectURL(poster.value)
+  if (poster.value)
+    URL.revokeObjectURL(poster.value)
   poster.value = ''
 }
 
 watch(() => props.source, async (source, _, onCleanup) => {
   let active = true
-  onCleanup(() => { active = false })
+  onCleanup(() => {
+    active = false
+  })
   clearPoster()
   try {
     const url = await capturePoster(source)
-    if (active) poster.value = url
+    if (active)
+      poster.value = url
     else URL.revokeObjectURL(url)
   } catch {
     // Without a poster the player still works; the video shows its own first frame.
@@ -83,7 +87,8 @@ watch(() => props.source, async (source, _, onCleanup) => {
 function mediaReady(event) {
   error.value = ''
   const { videoWidth, videoHeight } = event.target
-  if (videoWidth && videoHeight) aspectRatio.value = `${videoWidth} / ${videoHeight}`
+  if (videoWidth && videoHeight)
+    aspectRatio.value = `${videoWidth} / ${videoHeight}`
 }
 
 function mediaError() {
@@ -93,7 +98,8 @@ function mediaError() {
 
 function togglePlayback() {
   const video = media.value
-  if (video.paused) video.play().catch(() => { })
+  if (video.paused)
+    video.play().catch(() => { })
   else video.pause()
 }
 
@@ -115,7 +121,8 @@ function retry() {
 }
 
 function closeWindowFullscreen() {
-  if (!windowFullscreen.value) return
+  if (!windowFullscreen.value)
+    return
   windowFullscreen.value = false
   document.body.style.overflow = previousOverflow
 }
@@ -128,20 +135,25 @@ function toggleFullscreen() {
     document.body.style.overflow = 'hidden'
     windowFullscreen.value = true
   } else {
-    return perform((store) => store.isFullscreen ? store.exitFullscreen() : store.requestFullscreen(),
-      'dancePlayer.fullscreenError')
+    return perform(store => store.isFullscreen
+      ? store.exitFullscreen()
+      : store.requestFullscreen(), 'dancePlayer.fullscreenError')
   }
 }
 
 function onEscape(event) {
-  if (event.key === 'Escape') closeWindowFullscreen()
+  if (event.key === 'Escape')
+    closeWindowFullscreen()
 }
 
 function onKeydown(event) {
-  if (event.key.toLowerCase() !== 'f' || event.ctrlKey || event.altKey || event.metaKey) return
-  if (event.target.closest('input, select, textarea, [contenteditable]')) return
+  if (event.key.toLowerCase() !== 'f' || event.ctrlKey || event.altKey || event.metaKey)
+    return
+  if (event.target.closest('input, select, textarea, [contenteditable]'))
+    return
   event.preventDefault()
-  if (!event.repeat) toggleFullscreen()
+  if (!event.repeat)
+    toggleFullscreen()
 }
 
 onMounted(() => {
@@ -156,7 +168,8 @@ onMounted(() => {
       playbackRateAvailability: store.playbackRateAvailability,
       isFullscreen: store.isFullscreen,
     }
-    if (store.error) mediaError()
+    if (store.error)
+      mediaError()
   }
   sync()
   unsubscribe = store.subscribe(sync)
@@ -174,11 +187,15 @@ onBeforeUnmount(() => {
 <template>
   <media-i18n>
     <video-player ref="player" class="video-player" default-playback-rates="0.25 0.5 0.75 1 1.25 1.5 1.75 2">
-      <media-container ref="surface" class="player-surface" :class="{ 'window-fullscreen': windowFullscreen }"
-        :aria-label="title" @keydown="onKeydown">
+      <media-container
+        ref="surface" class="player-surface" :class="{ 'window-fullscreen': windowFullscreen }"
+        :aria-label="title" @keydown="onKeydown"
+      >
         <div class="video-stage" :style="{ aspectRatio }">
-          <video ref="media" :src="source" :poster="poster || undefined" :aria-label="title" playsinline
-            preload="metadata" @click="togglePlayback" @loadedmetadata="mediaReady" @error="mediaError" />
+          <video
+            ref="media" :src="source" :poster="poster || undefined" :aria-label="title" playsinline
+            preload="metadata" @click="togglePlayback" @loadedmetadata="mediaReady" @error="mediaError"
+          />
           <media-play-button v-if="state?.paused" class="big-play">
             <StudioIcon name="play" />
           </media-play-button>
@@ -228,16 +245,24 @@ onBeforeUnmount(() => {
             </div>
             <label class="speed">
               <media-text :id="`${id}-speed`" token="menu.speed" class="speed-label">Speed</media-text>
-              <select :aria-labelledby="`${id}-speed`" :value="state?.playbackRate || 1"
+              <select
+                :aria-labelledby="`${id}-speed`" :value="state?.playbackRate || 1"
                 :disabled="state?.playbackRateAvailability !== 'available'"
-                @change="perform(store => store.setPlaybackRate(Number($event.target.value)), 'dancePlayer.rateError')">
+                @change="perform(store => store.setPlaybackRate(Number($event.target.value)), 'dancePlayer.rateError')"
+              >
                 <option v-for="rate in state?.playbackRates || [1]" :key="rate" :value="rate">{{ rate }}x</option>
               </select>
             </label>
-            <button type="button" class="control" :aria-labelledby="`${id}-fullscreen`"
-              :aria-pressed="Boolean(fullscreen)" @click="toggleFullscreen">
-              <media-text :id="`${id}-fullscreen`" class="visually-hidden"
-                :token="fullscreen ? 'fullscreen.exit' : 'fullscreen.enter'">Fullscreen</media-text>
+            <button
+              type="button" class="control" :aria-labelledby="`${id}-fullscreen`"
+              :aria-pressed="Boolean(fullscreen)" @click="toggleFullscreen"
+            >
+              <media-text
+                :id="`${id}-fullscreen`" class="visually-hidden"
+                :token="fullscreen ? 'fullscreen.exit' : 'fullscreen.enter'"
+              >
+                Fullscreen
+              </media-text>
               <span class="icon-stack" :data-fullscreen="fullscreen ? '' : undefined">
                 <StudioIcon class="expand-icon" name="fullscreen" />
                 <StudioIcon class="minimize-icon" name="minimize" />
@@ -246,9 +271,15 @@ onBeforeUnmount(() => {
           </div>
         </div>
         <div v-if="error" class="player-error" role="alert">
-          <p><media-text :token="error">This video could not be played. Please retry.</media-text></p>
+          <p>
+            <media-text :token="error">
+              This video could not be played. Please retry.
+            </media-text>
+          </p>
           <button type="button" class="btn" @click="retry">
-            <media-text token="dancePlayer.retry">Retry video</media-text>
+            <media-text token="dancePlayer.retry">
+              Retry video
+            </media-text>
           </button>
         </div>
         <media-hotkey keys="Space" action="togglePaused" />
@@ -442,7 +473,9 @@ video {
   color: var(--player-text);
   cursor: pointer;
   touch-action: manipulation;
-  transition: background-color var(--player-motion), filter var(--player-motion);
+  transition:
+    background-color var(--player-motion),
+    filter var(--player-motion);
 }
 
 .control[hidden],
@@ -587,7 +620,6 @@ media-mute-button[data-muted] .muted-icon,
 }
 
 @media (hover: hover) and (pointer: fine) {
-
   .control:hover:not([data-disabled]),
   .speed select:hover {
     background: var(--player-raised);
@@ -612,7 +644,6 @@ media-mute-button[data-muted] .muted-icon,
 }
 
 @container (max-width: 600px) {
-
   .volume-slider,
   .speed-label {
     display: none;

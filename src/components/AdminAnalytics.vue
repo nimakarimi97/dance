@@ -1,5 +1,4 @@
 <script setup>
-import { Bar, Doughnut, Line } from 'vue-chartjs'
 import {
   ArcElement,
   BarElement,
@@ -14,17 +13,26 @@ import {
   Tooltip,
 } from 'chart.js'
 import { computed, onMounted, shallowRef } from 'vue'
+import { Bar, Doughnut, Line } from 'vue-chartjs'
 import { dances, figures } from '../data/danze.js'
+import { listFavoriteStats, listUserUsageStats } from '../lib/admin-api.js'
 import { buildEventTimeline, summarizeFavorites, summarizeViews } from '../lib/analytics.js'
 import { listAnalyticsEvents } from '../lib/figures.js'
-import { listFavoriteStats, listUserUsageStats } from '../lib/admin-api.js'
 import { isDarkMode } from '../lib/theme.js'
 import StudioIcon from './StudioIcon.vue'
 import StudioLoader from './StudioLoader.vue'
 
 ChartJS.register(
-  CategoryScale, LinearScale, LineElement, PointElement, BarElement,
-  DoughnutController, ArcElement, Filler, Legend, Tooltip,
+  CategoryScale,
+  LinearScale,
+  LineElement,
+  PointElement,
+  BarElement,
+  DoughnutController,
+  ArcElement,
+  Filler,
+  Legend,
+  Tooltip,
 )
 
 const ranges = [
@@ -42,12 +50,30 @@ const error = shallowRef('')
 const range = shallowRef(30)
 const now = shallowRef(Date.now())
 const chartColors = computed(() => isDarkMode.value
-  ? { text: '#b0bac3', line: '#49545e', panel: '#1c2227', rose: '#ff9abb', mint: '#7ce0b3', cyan: '#83d9ed', gold: '#f1c56c' }
-  : { text: '#56616b', line: '#cbd2d8', panel: '#ffffff', rose: '#b92350', mint: '#16724f', cyan: '#176d87', gold: '#875700' })
+  ? {
+      text: '#b0bac3',
+      line: '#49545e',
+      panel: '#1c2227',
+      rose: '#ff9abb',
+      mint: '#7ce0b3',
+      cyan: '#83d9ed',
+      gold: '#f1c56c',
+    }
+  : {
+      text: '#56616b',
+      line: '#cbd2d8',
+      panel: '#ffffff',
+      rose: '#b92350',
+      mint: '#16724f',
+      cyan: '#176d87',
+      gold: '#875700',
+    })
 
 const periodEvents = computed(() => {
-  if (!events.value) return []
-  if (range.value === 'all') return events.value
+  if (!events.value)
+    return []
+  if (range.value === 'all')
+    return events.value
   const since = new Date(now.value)
   since.setUTCHours(0, 0, 0, 0)
   since.setUTCDate(since.getUTCDate() - range.value + 1)
@@ -65,7 +91,13 @@ const lifetimeStats = computed(() => events.value
   : null)
 const timeline = computed(() => events.value
   ? buildEventTimeline(periodEvents.value, range.value, now.value)
-  : { labels: [], views: [], pageViews: [], clicks: [], adminActions: [] })
+  : {
+      labels: [],
+      views: [],
+      pageViews: [],
+      clicks: [],
+      adminActions: [],
+    })
 const chartSummary = computed(() => {
   return `${number(stats.value?.totalPageViews ?? 0)} visite di pagina, ${number(stats.value?.totalClicks ?? 0)} click e ${number(stats.value?.adminActions ?? 0)} azioni amministrative nel periodo.`
 })
@@ -74,22 +106,26 @@ const favoriteRanking = computed(() => summarizeFavorites(favoriteCounts.value, 
 const totalFavorites = computed(() => favoriteCounts.value.reduce((total, item) => total + item.count, 0))
 const activeUsers = computed(() => userUsage.value.slice(0, 5))
 const danceChartData = computed(() => ({
-  labels: stats.value?.byDance.map((item) => item.nome) ?? [],
-  datasets: [{
-    data: stats.value?.byDance.map((item) => item.views) ?? [],
-    backgroundColor: [chartColors.value.rose, chartColors.value.cyan],
-    borderRadius: 4,
-    barThickness: 14,
-  }],
+  labels: stats.value?.byDance.map(item => item.nome) ?? [],
+  datasets: [
+    {
+      data: stats.value?.byDance.map(item => item.views) ?? [],
+      backgroundColor: [chartColors.value.rose, chartColors.value.cyan],
+      borderRadius: 4,
+      barThickness: 14,
+    },
+  ],
 }))
 const styleChartData = computed(() => ({
-  labels: stats.value?.byStyle.slice(0, 6).map((item) => item.nome) ?? [],
-  datasets: [{
-    data: stats.value?.byStyle.slice(0, 6).map((item) => item.views) ?? [],
-    backgroundColor: chartColors.value.mint,
-    borderRadius: 4,
-    barThickness: 12,
-  }],
+  labels: stats.value?.byStyle.slice(0, 6).map(item => item.nome) ?? [],
+  datasets: [
+    {
+      data: stats.value?.byStyle.slice(0, 6).map(item => item.views) ?? [],
+      backgroundColor: chartColors.value.mint,
+      borderRadius: 4,
+      barThickness: 12,
+    },
+  ],
 }))
 const trendChartData = computed(() => ({
   labels: timeline.value.labels,
@@ -102,7 +138,9 @@ const trendChartData = computed(() => ({
       borderWidth: 2,
       fill: true,
       tension: 0.32,
-      pointRadius: timeline.value.pageViews.length > 30 ? 0 : 2,
+      pointRadius: timeline.value.pageViews.length > 30
+        ? 0
+        : 2,
       pointHoverRadius: 5,
       pointBackgroundColor: chartColors.value.rose,
     },
@@ -113,7 +151,9 @@ const trendChartData = computed(() => ({
       backgroundColor: 'transparent',
       borderWidth: 2,
       tension: 0.32,
-      pointRadius: timeline.value.clicks.length > 30 ? 0 : 2,
+      pointRadius: timeline.value.clicks.length > 30
+        ? 0
+        : 2,
       pointHoverRadius: 5,
     },
     {
@@ -123,7 +163,9 @@ const trendChartData = computed(() => ({
       backgroundColor: 'transparent',
       borderWidth: 2,
       tension: 0.32,
-      pointRadius: timeline.value.adminActions.length > 30 ? 0 : 2,
+      pointRadius: timeline.value.adminActions.length > 30
+        ? 0
+        : 2,
       pointHoverRadius: 5,
     },
   ],
@@ -140,13 +182,25 @@ const eventLabels = {
   admin_role_demote: 'Ruoli retrocessi',
 }
 const eventBreakdownData = computed(() => ({
-  labels: stats.value?.byEventType.map((item) => eventLabels[item.eventType] || item.eventType) ?? [],
-  datasets: [{
-    data: stats.value?.byEventType.map((item) => item.count) ?? [],
-    backgroundColor: ['#a78bfa', '#22d3ee', '#38bdf8', '#818cf8', '#64748b', '#34d399', '#fbbf24', '#fb7185', '#f97316'],
-    borderColor: chartColors.value.panel,
-    borderWidth: 3,
-  }],
+  labels: stats.value?.byEventType.map(item => eventLabels[item.eventType] || item.eventType) ?? [],
+  datasets: [
+    {
+      data: stats.value?.byEventType.map(item => item.count) ?? [],
+      backgroundColor: [
+        '#a78bfa',
+        '#22d3ee',
+        '#38bdf8',
+        '#818cf8',
+        '#64748b',
+        '#34d399',
+        '#fbbf24',
+        '#fb7185',
+        '#f97316',
+      ],
+      borderColor: chartColors.value.panel,
+      borderWidth: 3,
+    },
+  ],
 }))
 
 function legendLabels() {
@@ -169,12 +223,15 @@ const trendOptions = computed(() => ({
     legend: {
       display: true,
       position: 'bottom',
-      labels: { ...legendLabels(), pointStyle: 'line' },
+      labels: {
+        ...legendLabels(),
+        pointStyle: 'line',
+      },
     },
     tooltip: {
       displayColors: false,
       callbacks: {
-        label: (context) => `${context.dataset.label}: ${context.parsed.y}`,
+        label: context => `${context.dataset.label}: ${context.parsed.y}`,
       },
     },
   },
@@ -186,7 +243,10 @@ const trendOptions = computed(() => ({
     },
     y: {
       beginAtZero: true,
-      border: { display: false, dash: [3, 5] },
+      border: {
+        display: false,
+        dash: [3, 5],
+      },
       grid: { color: chartColors.value.line },
       ticks: { color: chartColors.value.text, precision: 0, maxTicksLimit: 5 },
     },
@@ -217,7 +277,9 @@ function barOptions(maxTicksLimit) {
       tooltip: {
         displayColors: false,
         callbacks: {
-          label: (context) => `${context.parsed.x} ${context.parsed.x === 1 ? 'apertura' : 'aperture'}`,
+          label: context => `${context.parsed.x} ${context.parsed.x === 1
+            ? 'apertura'
+            : 'aperture'}`,
         },
       },
     },
@@ -245,11 +307,16 @@ function number(value) {
 }
 
 function targetName(target) {
-  if (!target) return '—'
+  if (!target)
+    return '—'
   const figure = figures.value.find(item => item.id === target)
-  if (figure) return figure.nome
-  const danceId = target.startsWith('danza:') ? target.slice(6) : target
-  if (dances[danceId]) return dances[danceId].nome
+  if (figure)
+    return figure.nome
+  const danceId = target.startsWith('danza:')
+    ? target.slice(6)
+    : target
+  if (dances[danceId])
+    return dances[danceId].nome
   const labels = {
     home: 'Home',
     dashboard: 'Dashboard',
@@ -277,7 +344,9 @@ async function load() {
     userUsage.value = usage
     now.value = Date.now()
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'Impossibile caricare le statistiche.'
+    error.value = cause instanceof Error
+      ? cause.message
+      : 'Impossibile caricare le statistiche.'
   } finally {
     loading.value = false
   }
@@ -290,26 +359,41 @@ onMounted(load)
   <section class="analytics" aria-labelledby="analytics-title">
     <header class="analytics-header">
       <div>
-        <p class="analytics-kicker">Il ritmo del tuo studio</p>
-        <h2 id="analytics-title">La pista, in numeri</h2>
-        <p class="analytics-intro">Visite, click e azioni nel repertorio.</p>
-        <p class="analytics-note">Conteggi per utenti autenticati; gli avvii dei video YouTube esterni non sono inclusi.
+        <p class="analytics-kicker">
+          Il ritmo del tuo studio
+        </p>
+        <h2 id="analytics-title">
+          La pista, in numeri
+        </h2>
+        <p class="analytics-intro">
+          Visite, click e azioni nel repertorio.
+        </p>
+        <p class="analytics-note">
+          Conteggi per utenti autenticati; gli avvii dei video YouTube esterni non sono inclusi.
         </p>
       </div>
-      <div class="live-note"><span aria-hidden="true"></span>Dati caricati</div>
+      <div class="live-note">
+        <span aria-hidden="true" />Dati caricati
+      </div>
     </header>
 
     <p v-if="error" class="analytics-error" role="alert">
       {{ error }}
-      <button type="button" class="retry-button" @click="load">Riprova</button>
+      <button type="button" class="retry-button" @click="load">
+        Riprova
+      </button>
     </p>
     <StudioLoader v-else-if="loading" block label="Caricamento delle attività…" />
     <template v-else>
       <div class="period-control" role="group" aria-label="Periodo delle statistiche">
         <span class="period-label">Periodo</span>
         <div class="period-options">
-          <button v-for="option in ranges" :key="option.value" type="button" :class="{ active: range === option.value }"
-            :aria-pressed="range === option.value" @click="range = option.value">{{ option.label }}</button>
+          <button
+            v-for="option in ranges" :key="option.value" type="button" :class="{ active: range === option.value }"
+            :aria-pressed="range === option.value" @click="range = option.value"
+          >
+            {{ option.label }}
+          </button>
         </div>
       </div>
 
@@ -379,29 +463,43 @@ onMounted(load)
         <section class="panel trend-panel" aria-labelledby="trend-title">
           <div class="panel-heading">
             <div>
-              <h3 id="trend-title">Attività nel tempo</h3>
+              <h3 id="trend-title">
+                Attività nel tempo
+              </h3>
               <p>{{ chartSummary }}</p>
             </div>
             <span class="panel-total">{{ number(stats.totalPageViews + stats.totalClicks + stats.adminActions) }}
               <small>eventi</small></span>
           </div>
-          <div class="trend-chart" role="img"
-            :aria-label="`Andamento di aperture, click e azioni admin. ${chartSummary}`">
+          <div
+            class="trend-chart" role="img"
+            :aria-label="`Andamento di aperture, click e azioni admin. ${chartSummary}`"
+          >
             <Line :data="trendChartData" :options="trendOptions" />
           </div>
           <table class="visually-hidden">
             <caption>Attività per {{ range === 'all' ? 'mese' : 'giorno' }}</caption>
             <thead>
               <tr>
-                <th scope="col">Periodo</th>
-                <th scope="col">Visite</th>
-                <th scope="col">Click</th>
-                <th scope="col">Azioni admin</th>
+                <th scope="col">
+                  Periodo
+                </th>
+                <th scope="col">
+                  Visite
+                </th>
+                <th scope="col">
+                  Click
+                </th>
+                <th scope="col">
+                  Azioni admin
+                </th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="(label, index) in timeline.labels" :key="label">
-                <th scope="row">{{ label }}</th>
+                <th scope="row">
+                  {{ label }}
+                </th>
                 <td>{{ timeline.pageViews[index] }}</td>
                 <td>{{ timeline.clicks[index] }}</td>
                 <td>{{ timeline.adminActions[index] }}</td>
@@ -413,7 +511,9 @@ onMounted(load)
         <section class="panel ranking-panel" aria-labelledby="ranking-title">
           <div class="panel-heading">
             <div>
-              <h3 id="ranking-title">Figure più viste</h3>
+              <h3 id="ranking-title">
+                Figure più viste
+              </h3>
               <p>Aperture delle pagine figura nel periodo.</p>
             </div>
             <span class="ranking-mark" aria-hidden="true">Top 5</span>
@@ -425,33 +525,49 @@ onMounted(load)
               <strong>{{ number(figure.views) }}</strong>
             </li>
           </ol>
-          <p v-else class="empty-note">Non ci sono ancora aperture in questo periodo.</p>
-          <p class="ranking-foot">{{ number(figures.length) }} figure nel catalogo</p>
+          <p v-else class="empty-note">
+            Non ci sono ancora aperture in questo periodo.
+          </p>
+          <p class="ranking-foot">
+            {{ number(figures.length) }} figure nel catalogo
+          </p>
         </section>
 
         <section class="panel breakdown-panel" aria-labelledby="events-title">
           <div class="panel-heading">
             <div>
-              <h3 id="events-title">Composizione eventi</h3>
+              <h3 id="events-title">
+                Composizione eventi
+              </h3>
               <p>Come si distribuisce l’attività.</p>
             </div>
           </div>
-          <div v-if="stats.byEventType.length" class="event-chart" role="img"
-            :aria-label="`Composizione degli eventi: ${stats.byEventType.map((item) => `${eventLabels[item.eventType] || item.eventType}, ${item.count}`).join('; ')}`">
+          <div
+            v-if="stats.byEventType.length" class="event-chart" role="img"
+            :aria-label="`Composizione degli eventi: ${stats.byEventType.map((item) => `${eventLabels[item.eventType] || item.eventType}, ${item.count}`).join('; ')}`"
+          >
             <Doughnut :data="eventBreakdownData" :options="eventBreakdownOptions" />
           </div>
-          <p v-else class="empty-note">La composizione apparirà con le prime attività.</p>
+          <p v-else class="empty-note">
+            La composizione apparirà con le prime attività.
+          </p>
           <table class="visually-hidden">
             <caption>Conteggio degli eventi per tipo</caption>
             <thead>
               <tr>
-                <th scope="col">Evento</th>
-                <th scope="col">Conteggio</th>
+                <th scope="col">
+                  Evento
+                </th>
+                <th scope="col">
+                  Conteggio
+                </th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="item in stats.byEventType" :key="item.eventType">
-                <th scope="row">{{ eventLabels[item.eventType] || item.eventType }}</th>
+                <th scope="row">
+                  {{ eventLabels[item.eventType] || item.eventType }}
+                </th>
                 <td>{{ item.count }}</td>
               </tr>
             </tbody>
@@ -461,7 +577,9 @@ onMounted(load)
         <section class="panel ranking-panel" aria-labelledby="click-ranking-title">
           <div class="panel-heading">
             <div>
-              <h3 id="click-ranking-title">Figure più aperte dai cataloghi</h3>
+              <h3 id="click-ranking-title">
+                Figure più aperte dai cataloghi
+              </h3>
               <p>Click sulle schede di Salsa e Bachata.</p>
             </div>
             <span class="ranking-mark" aria-hidden="true">Click</span>
@@ -473,13 +591,17 @@ onMounted(load)
               <strong>{{ number(figure.clicks) }}</strong>
             </li>
           </ol>
-          <p v-else class="empty-note">Nessun click sulle schede nel periodo selezionato.</p>
+          <p v-else class="empty-note">
+            Nessun click sulle schede nel periodo selezionato.
+          </p>
         </section>
 
         <section class="panel ranking-panel" aria-labelledby="favorite-ranking-title">
           <div class="panel-heading">
             <div>
-              <h3 id="favorite-ranking-title">Preferite dalla community</h3>
+              <h3 id="favorite-ranking-title">
+                Preferite dalla community
+              </h3>
               <p>Preferiti salvati attualmente; indipendenti dal periodo selezionato.</p>
             </div>
             <span class="ranking-mark">{{ number(totalFavorites) }} salvataggi</span>
@@ -491,13 +613,17 @@ onMounted(load)
               <strong>{{ number(figure.favorites) }}</strong>
             </li>
           </ol>
-          <p v-else class="empty-note">Non ci sono ancora preferiti salvati.</p>
+          <p v-else class="empty-note">
+            Non ci sono ancora preferiti salvati.
+          </p>
         </section>
 
         <section class="panel" aria-labelledby="user-usage-title">
           <div class="panel-heading">
             <div>
-              <h3 id="user-usage-title">Chi usa di più l’app</h3>
+              <h3 id="user-usage-title">
+                Chi usa di più l’app
+              </h3>
               <p>Totale dall’azzeramento, indipendente dal periodo; email e dati privati non sono mostrati.</p>
             </div>
             <span class="ranking-mark">Top 5</span>
@@ -516,31 +642,43 @@ onMounted(load)
               </p>
             </li>
           </ol>
-          <p v-else class="empty-note">I dati per account appariranno con le prossime attività.</p>
+          <p v-else class="empty-note">
+            I dati per account appariranno con le prossime attività.
+          </p>
         </section>
 
         <section class="panel breakdown-panel" aria-labelledby="dance-title">
           <div class="panel-heading">
             <div>
-              <h3 id="dance-title">Le danze più cercate</h3>
+              <h3 id="dance-title">
+                Le danze più cercate
+              </h3>
               <p>Confronto delle aperture nel periodo.</p>
             </div>
           </div>
-          <div class="breakdown-chart" role="img"
-            :aria-label="`Aperture per danza: ${stats.byDance.map((item) => `${item.nome}, ${item.views}`).join('; ')}`">
+          <div
+            class="breakdown-chart" role="img"
+            :aria-label="`Aperture per danza: ${stats.byDance.map((item) => `${item.nome}, ${item.views}`).join('; ')}`"
+          >
             <Bar :data="danceChartData" :options="danceOptions" />
           </div>
           <table class="visually-hidden">
             <caption>Aperture per danza</caption>
             <thead>
               <tr>
-                <th scope="col">Danza</th>
-                <th scope="col">Aperture</th>
+                <th scope="col">
+                  Danza
+                </th>
+                <th scope="col">
+                  Aperture
+                </th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="item in stats.byDance" :key="item.id">
-                <th scope="row">{{ item.nome }}</th>
+                <th scope="row">
+                  {{ item.nome }}
+                </th>
                 <td>{{ item.views }}</td>
               </tr>
             </tbody>
@@ -550,32 +688,44 @@ onMounted(load)
         <section class="panel breakdown-panel" aria-labelledby="style-title">
           <div class="panel-heading">
             <div>
-              <h3 id="style-title">Stili in evidenza</h3>
+              <h3 id="style-title">
+                Stili in evidenza
+              </h3>
               <p>Le preferenze che prendono forma.</p>
             </div>
           </div>
           <template v-if="stats.byStyle.length">
-            <div class="breakdown-chart" role="img"
-              :aria-label="`Aperture per stile: ${stats.byStyle.slice(0, 6).map((item) => `${item.nome}, ${item.views}`).join('; ')}`">
+            <div
+              class="breakdown-chart" role="img"
+              :aria-label="`Aperture per stile: ${stats.byStyle.slice(0, 6).map((item) => `${item.nome}, ${item.views}`).join('; ')}`"
+            >
               <Bar :data="styleChartData" :options="styleOptions" />
             </div>
             <table class="visually-hidden">
               <caption>Aperture per stile</caption>
               <thead>
                 <tr>
-                  <th scope="col">Stile</th>
-                  <th scope="col">Aperture</th>
+                  <th scope="col">
+                    Stile
+                  </th>
+                  <th scope="col">
+                    Aperture
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="item in stats.byStyle.slice(0, 6)" :key="item.id">
-                  <th scope="row">{{ item.nome }}</th>
+                  <th scope="row">
+                    {{ item.nome }}
+                  </th>
                   <td>{{ item.views }}</td>
                 </tr>
               </tbody>
             </table>
           </template>
-          <p v-else class="empty-note">I dati sugli stili appariranno con le prime aperture.</p>
+          <p v-else class="empty-note">
+            I dati sugli stili appariranno con le prime aperture.
+          </p>
         </section>
       </div>
     </template>
@@ -684,7 +834,9 @@ onMounted(load)
   font: inherit;
   font-size: 0.9rem;
   cursor: pointer;
-  transition: background-color 160ms ease, color 160ms ease;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
 }
 
 .period-options button:hover {
@@ -1020,7 +1172,6 @@ onMounted(load)
 }
 
 @media (prefers-reduced-motion: reduce) {
-
   .period-options button,
   .retry-button {
     transition: none;

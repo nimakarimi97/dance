@@ -1,3 +1,4 @@
+import process from 'node:process'
 import { Client, ID, Permission, Query, Role, TablesDB, Users } from 'node-appwrite'
 import { createPracticeHandler } from './practice.js'
 import { createPracticeStore } from './store.js'
@@ -11,7 +12,9 @@ export default async function (context) {
     const db = new TablesDB(client)
     const users = new Users(client)
     const api = createPracticeStore({
-      db, users, Query,
+      db,
+      users,
+      Query,
       databaseId: process.env.APPWRITE_DATABASE_ID || 'dance',
       figuresTableId: process.env.APPWRITE_FIGURES_TABLE_ID || 'figures',
       readPermission: owner => Permission.read(Role.user(owner)),

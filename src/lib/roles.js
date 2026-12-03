@@ -39,7 +39,7 @@ async function callUserManagement(payload) {
 export async function listUsers() {
   const response = await callUserManagement({ action: 'list' })
   if (!Array.isArray(response.users)) {
-    throw new Error('La funzione di gestione utenti non ha restituito una lista valida.')
+    throw new TypeError('La funzione di gestione utenti non ha restituito una lista valida.')
   }
   return response.users
 }

@@ -1,8 +1,8 @@
 import { watch } from 'vue'
-import { currentUser } from './auth.js'
 import { isFeatureEnabled } from '../config/features.js'
-import { practiceRequest } from './practice-api.js'
+import { currentUser } from './auth.js'
 import { createPersonalCatalog } from './personal-state.js'
+import { practiceRequest } from './practice-api.js'
 
 const personal = createPersonalCatalog({
   user: currentUser,

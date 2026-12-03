@@ -2,14 +2,14 @@
 import { gsap } from 'gsap'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { dances, getFiguresForDance, refreshFigures } from '../data/danze.js'
-import { canAnimate, hasHover } from '../lib/motion.js'
-import { currentUser, isLoggedIn } from '../lib/auth.js'
-import { isFeatureEnabled } from '../config/features.js'
-import { ANALYTICS_EVENTS } from '../lib/analytics.js'
-import { recordAnalyticsEvent } from '../lib/figures.js'
 import InstallGuide from '../components/InstallGuide.vue'
 import StudioIcon from '../components/StudioIcon.vue'
+import { isFeatureEnabled } from '../config/features.js'
+import { dances, getFiguresForDance, refreshFigures } from '../data/danze.js'
+import { ANALYTICS_EVENTS } from '../lib/analytics.js'
+import { currentUser, isLoggedIn } from '../lib/auth.js'
+import { recordAnalyticsEvent } from '../lib/figures.js'
+import { canAnimate, hasHover } from '../lib/motion.js'
 
 const publicContent = isFeatureEnabled('publicContent')
 const installGuideEnabled = isFeatureEnabled('installGuide')
@@ -43,15 +43,17 @@ const cards = computed(() =>
       ...dance,
       icon: danceIcons[dance.id],
       total: figures.length,
-      videos: figures.filter((figure) => figure.youtubeId || figure.videoFileId).length,
+      videos: figures.filter(figure => figure.youtubeId || figure.videoFileId).length,
     }
   }),
 )
 
 onMounted(async () => {
-  if (publicContent || isLoggedIn.value) refreshFigures()
+  if (publicContent || isLoggedIn.value)
+    refreshFigures()
   await nextTick()
-  if (!canAnimate()) return
+  if (!canAnimate())
+    return
   animationContext = gsap.context(() => {
     gsap.from('.hero-letter', {
       yPercent: 110,
@@ -62,7 +64,13 @@ onMounted(async () => {
       stagger: 0.03,
       clearProps: 'transform,opacity',
     })
-    gsap.from('.hero-sub', { opacity: 0, y: 20, duration: 0.8, delay: 0.5, stagger: 0.1 })
+    gsap.from('.hero-sub', {
+      opacity: 0,
+      y: 20,
+      duration: 0.8,
+      delay: 0.5,
+      stagger: 0.1,
+    })
     gsap.from('.dance-card', {
       opacity: 0,
       y: 60,
@@ -87,33 +95,49 @@ onMounted(async () => {
 onBeforeUnmount(() => animationContext?.revert())
 
 function tilt(event) {
-  if (!hasHover() || !canAnimate()) return
+  if (!hasHover() || !canAnimate())
+    return
   const element = event.currentTarget
   const bounds = element.getBoundingClientRect()
   const x = (event.clientX - bounds.left) / bounds.width - 0.5
   const y = (event.clientY - bounds.top) / bounds.height - 0.5
-  gsap.to(element, { rotateY: x * 12, rotateX: -y * 12, duration: 0.4, ease: 'power2.out', transformPerspective: 900 })
+  gsap.to(element, {
+    rotateY: x * 12,
+    rotateX: -y * 12,
+    duration: 0.4,
+    ease: 'power2.out',
+    transformPerspective: 900,
+  })
 }
 
 function resetTilt(event) {
-  if (!hasHover() || !canAnimate()) return
-  gsap.to(event.currentTarget, { rotateX: 0, rotateY: 0, duration: 0.6, ease: 'elastic.out(1, 0.5)' })
+  if (!hasHover() || !canAnimate())
+    return
+  gsap.to(event.currentTarget, {
+    rotateX: 0,
+    rotateY: 0,
+    duration: 0.6,
+    ease: 'elastic.out(1, 0.5)',
+  })
 }
 
 // Touch feedback: a quick press that springs back, since there is no hover on phones.
 function press(event) {
-  if (hasHover() || !canAnimate()) return
+  if (hasHover() || !canAnimate())
+    return
   gsap.to(event.currentTarget, { scale: 0.97, duration: 0.15, ease: 'power2.out' })
 }
 
 function release(event) {
-  if (hasHover() || !canAnimate()) return
+  if (hasHover() || !canAnimate())
+    return
   gsap.to(event.currentTarget, { scale: 1, duration: 0.5, ease: 'elastic.out(1, 0.5)' })
 }
 
 function trackDanceClick(danceId) {
   const userId = currentUser.value?.$id
-  if (!userId) return
+  if (!userId)
+    return
   recordAnalyticsEvent({
     eventType: ANALYTICS_EVENTS.DANCE_CARD_CLICK,
     eventTarget: danceId,
@@ -126,20 +150,26 @@ function trackDanceClick(danceId) {
   <main ref="root" class="home container">
     <InstallGuide v-if="installGuideEnabled" />
     <section class="hero">
-      <p class="hero-hi script">Benvenuto in pista</p>
+      <p class="hero-hi script">
+        Benvenuto in pista
+      </p>
       <h1 class="hero-title" translate="no" aria-label="Salsa & Bachata">
         <span v-for="{ word, letters } in titleWords" :key="word" class="hero-word" aria-hidden="true">
           <span v-for="({ letter, mix }, i) in letters" :key="i" class="hero-letter" :style="{ '--mix': mix }">{{ letter }}</span>
         </span>
       </h1>
-      <p class="hero-sub">Scegli una danza, apri una figura e provala con il video.</p>
+      <p class="hero-sub">
+        Scegli una danza, apri una figura e provala con il video.
+      </p>
     </section>
 
     <nav class="cards" aria-label="Danze">
-      <RouterLink v-for="dance in cards" :key="dance.id" :to="{ name: 'danza', params: { danza: dance.id } }"
+      <RouterLink
+        v-for="dance in cards" :key="dance.id" :to="{ name: 'danza', params: { danza: dance.id } }"
         class="dance-card" :data-dance="dance.id" @click="trackDanceClick(dance.id)" @pointermove="tilt"
         @pointerleave="resetTilt" @pointerdown="press"
-        @pointerup="release" @pointercancel="release">
+        @pointerup="release" @pointercancel="release"
+      >
         <span class="card-count">
           <template v-if="(isLoggedIn || publicContent) && dance.total">{{ dance.total }} {{ dance.total === 1 ? 'figura' : 'figure'
           }}<template v-if="dance.videos">, {{ dance.videos }} con video</template></template>
@@ -147,10 +177,12 @@ function trackDanceClick(danceId) {
         </span>
         <span class="card-heading">
           <h2 class="card-title">{{ dance.nome }}</h2>
-          <span class="card-illustration" :style="{
-            maskImage: `url(${dance.icon})`,
-            WebkitMaskImage: `url(${dance.icon})`,
-          }" aria-hidden="true"></span>
+          <span
+            class="card-illustration" :style="{
+              maskImage: `url(${dance.icon})`,
+              WebkitMaskImage: `url(${dance.icon})`,
+            }" aria-hidden="true"
+          />
         </span>
         <p class="card-desc">{{ dance.descrizione }}</p>
         <span class="card-foot">
@@ -192,7 +224,10 @@ function trackDanceClick(danceId) {
   color: color-mix(in oklab, var(--title-to) var(--mix), var(--title-from));
 }
 
-.hero-word { display: inline-block; white-space: nowrap; }
+.hero-word {
+  display: inline-block;
+  white-space: nowrap;
+}
 .hero-title {
   display: flex;
   flex-wrap: wrap;
@@ -274,7 +309,7 @@ function trackDanceClick(danceId) {
   border-radius: 1.25rem;
 }
 
-.dance-card>* {
+.dance-card > * {
   position: relative;
   z-index: 1;
 }
@@ -348,7 +383,9 @@ function trackDanceClick(danceId) {
   background: var(--accent);
   color: var(--on-accent);
   font-weight: 700;
-  transition: background-color 160ms ease, transform 160ms ease;
+  transition:
+    background-color 160ms ease,
+    transform 160ms ease;
 }
 
 .dance-card:hover .card-cta {

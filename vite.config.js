@@ -3,11 +3,24 @@ import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 const playerElements = new Set([
-  'video-player', 'media-container', 'media-i18n', 'media-text',
-  'media-play-button', 'media-seek-button', 'media-mute-button', 'media-time-slider',
-  'media-volume-slider', 'media-slider-track', 'media-slider-buffer', 'media-slider-fill',
-  'media-slider-thumb', 'media-time-group', 'media-time', 'media-time-separator',
-  'media-hotkey', 'media-status-announcer',
+  'video-player',
+  'media-container',
+  'media-i18n',
+  'media-text',
+  'media-play-button',
+  'media-seek-button',
+  'media-mute-button',
+  'media-time-slider',
+  'media-volume-slider',
+  'media-slider-track',
+  'media-slider-buffer',
+  'media-slider-fill',
+  'media-slider-thumb',
+  'media-time-group',
+  'media-time',
+  'media-time-separator',
+  'media-hotkey',
+  'media-status-announcer',
 ])
 
 export default defineConfig({
@@ -16,13 +29,18 @@ export default defineConfig({
     vue({
       template: {
         compilerOptions: {
-          isCustomElement: (tag) => playerElements.has(tag),
+          isCustomElement: tag => playerElements.has(tag),
         },
       },
     }),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['pwa-192.png', 'pwa-512.png', 'pwa-maskable-512.png', 'apple-touch-icon.png'],
+      includeAssets: [
+        'pwa-192.png',
+        'pwa-512.png',
+        'pwa-maskable-512.png',
+        'apple-touch-icon.png',
+      ],
       manifest: {
         name: 'Salsa & Bachata · Figure',
         short_name: 'Figure',
@@ -37,9 +55,24 @@ export default defineConfig({
         background_color: '#0f172a',
         theme_color: '#0f172a',
         icons: [
-          { src: 'pwa-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: 'pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: 'pwa-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          {
+            src: 'pwa-192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'any',
+          },
+          {
+            src: 'pwa-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any',
+          },
+          {
+            src: 'pwa-maskable-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
         ],
       },
       workbox: {
@@ -58,7 +91,9 @@ export default defineConfig({
             options: {
               cacheName: 'google-fonts-files',
               expiration: { maxEntries: 8, maxAgeSeconds: 60 * 60 * 24 * 365 },
-              cacheableResponse: { statuses: [0, 200] },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
             },
           },
         ],

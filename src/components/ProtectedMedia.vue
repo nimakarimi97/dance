@@ -18,22 +18,31 @@ const streamFailedFileId = shallowRef('')
 const useBlob = computed(() => props.kind !== 'video' || streamFailedFileId.value === props.fileId)
 
 function onVideoError() {
-  if (!useBlob.value) streamFailedFileId.value = props.fileId
+  if (!useBlob.value)
+    streamFailedFileId.value = props.fileId
 }
 
 watch(
-  [() => props.fileId, () => currentUser.value?.$id, () => props.kind, useBlob, attempt],
+  [
+    () => props.fileId,
+    () => currentUser.value?.$id,
+    () => props.kind,
+    useBlob,
+    attempt,
+  ],
   async ([fileId, userId, kind, blobMode], _, onCleanup) => {
     let active = true
     let url = ''
     onCleanup(() => {
       active = false
-      if (url) URL.revokeObjectURL(url)
+      if (url)
+        URL.revokeObjectURL(url)
     })
     source.value = ''
     error.value = ''
     loading.value = false
-    if (!userId || !fileId) return
+    if (!userId || !fileId)
+      return
     if (kind === 'video' && !blobMode) {
       source.value = mediaStreamUrl(fileId)
       return
@@ -46,9 +55,11 @@ watch(
         source.value = url
       }
     } catch (cause) {
-      if (active) error.value = cause.message || 'Impossibile caricare il file.'
+      if (active)
+        error.value = cause.message || 'Impossibile caricare il file.'
     } finally {
-      if (active) loading.value = false
+      if (active)
+        loading.value = false
     }
   },
   { immediate: true, flush: 'sync' },
@@ -65,7 +76,7 @@ watch(
       </button>
     </div>
     <VideoPlayer v-if="source && kind === 'video'" :key="source" :source="source" :title="title" @error="onVideoError" />
-    <img v-else-if="source" :src="source" :alt="title" @error="error = 'Impossibile visualizzare questa immagine.'" />
+    <img v-else-if="source" :src="source" :alt="title" @error="error = 'Impossibile visualizzare questa immagine.'">
   </div>
 </template>
 

@@ -14,23 +14,23 @@ Per **entrambe** le tabelle:
 
 ### `figure_practice`
 
-| Colonna | Tipo | Obbligatoria |
-|---|---|---|
-| `owner` | varchar 36 | sì |
-| `figureId` | varchar 36 | sì |
-| `favorite` | boolean | sì |
+| Colonna    | Tipo                                      | Obbligatoria     |
+| ---------- | ----------------------------------------- | ---------------- |
+| `owner`    | varchar 36                                | sì               |
+| `figureId` | varchar 36                                | sì               |
+| `favorite` | boolean                                   | sì               |
 | `progress` | enum `learning`, `practicing`, `mastered` | no, default null |
-| `notes` | text, limite applicativo 10.000 caratteri | sì |
+| `notes`    | text, limite applicativo 10.000 caratteri | sì               |
 
 Nessuna relazione con cancellazione a cascata: cancellare una figura non deve eliminare le note personali. L'ID riga è un hash deterministico della coppia proprietario/figura: un solo record per utente e figura.
 
 ### `practice_lists`
 
-| Colonna | Tipo | Obbligatoria |
-|---|---|---|
-| `owner` | varchar 36 | sì |
-| `name` | varchar 100 | sì |
-| `figureIds` | varchar 36, array | sì |
+| Colonna     | Tipo              | Obbligatoria |
+| ----------- | ----------------- | ------------ |
+| `owner`     | varchar 36        | sì           |
+| `name`      | varchar 100       | sì           |
+| `figureIds` | varchar 36, array | sì           |
 
 Massimo 200 figure univoche per lista. Nessun accesso condiviso alle liste.
 

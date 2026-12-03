@@ -22,13 +22,19 @@ onMounted(async () => {
       if (typeof userId !== 'string' || typeof secret !== 'string') {
         throw new Error('Il link di accesso non è valido o è scaduto.')
       }
-      await router.replace({ name: 'auth-success', query: route.query.redirect ? { redirect } : {} })
+      await router.replace({
+        name: 'auth-success',
+        query: route.query.redirect
+          ? { redirect }
+          : {},
+      })
       await signInWithMagicUrlToken(userId, secret)
     } else {
       await refreshUser()
     }
 
-    if (isLoggedIn.value) return router.replace(redirect)
+    if (isLoggedIn.value)
+      return router.replace(redirect)
     throw new Error(authError.value || 'Sessione Appwrite non disponibile dopo l’accesso. Riprova.')
   } catch (cause) {
     status.value = 'error'
@@ -40,12 +46,14 @@ onMounted(async () => {
 <template>
   <main class="container auth-progress">
     <div v-if="status === 'in-progress'" class="progress-content" role="status">
-      <span class="progress-spinner" aria-hidden="true"></span>
+      <span class="progress-spinner" aria-hidden="true" />
       <p>Stiamo preparando il tuo spazio</p>
     </div>
     <template v-else>
       <section class="auth-error">
-        <h1 class="script">Accesso non completato</h1>
+        <h1 class="script">
+          Accesso non completato
+        </h1>
         <p>{{ error }}</p>
         <RouterLink to="/auth" class="btn btn-primary">Torna al login</RouterLink>
       </section>

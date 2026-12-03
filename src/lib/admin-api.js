@@ -4,7 +4,9 @@ async function invoke(functionId, payload) {
   let execution
   try {
     execution = await functions.createExecution({
-      functionId, body: JSON.stringify(payload), async: false,
+      functionId,
+      body: JSON.stringify(payload),
+      async: false,
       headers: { 'Content-Type': 'application/json' },
     })
   } catch (cause) {
@@ -13,7 +15,8 @@ async function invoke(functionId, payload) {
   let response
   try {
     response = JSON.parse(execution.responseBody || '{}')
-    if (!response || typeof response !== 'object' || Array.isArray(response)) throw new Error('Invalid response')
+    if (!response || typeof response !== 'object' || Array.isArray(response))
+      throw new Error('Invalid response')
   } catch {
     throw Object.assign(new Error('Risposta amministrativa non valida. Esito non confermato: controlla la cronologia.'), { outcome: 'unknown' })
   }
@@ -31,13 +34,26 @@ async function invoke(functionId, payload) {
 }
 
 export async function saveAdminFigure({ id, data, expectedUpdatedAt }) {
-  const result = await invoke(appwriteConfig.libraryFunctionId, { service: 'figures', action: 'save', id, data, expectedUpdatedAt })
-  if (!result.figure?.$id) throw Object.assign(new Error('Figura salvata non confermata: ricarica il repertorio.'), { outcome: 'unknown' })
+  const result = await invoke(appwriteConfig.libraryFunctionId, {
+    service: 'figures',
+    action: 'save',
+    id,
+    data,
+    expectedUpdatedAt,
+  })
+  if (!result.figure?.$id)
+    throw Object.assign(new Error('Figura salvata non confermata: ricarica il repertorio.'), { outcome: 'unknown' })
   return result.figure
 }
 export async function deleteAdminFigure({ id, expectedUpdatedAt }) {
-  const result = await invoke(appwriteConfig.libraryFunctionId, { service: 'figures', action: 'delete', id, expectedUpdatedAt })
-  if (result.deleted !== id) throw Object.assign(new Error('Eliminazione non confermata: ricarica il repertorio.'), { outcome: 'unknown' })
+  const result = await invoke(appwriteConfig.libraryFunctionId, {
+    service: 'figures',
+    action: 'delete',
+    id,
+    expectedUpdatedAt,
+  })
+  if (result.deleted !== id)
+    throw Object.assign(new Error('Eliminazione non confermata: ricarica il repertorio.'), { outcome: 'unknown' })
   return result.deleted
 }
 export async function listFavoriteStats() {
@@ -63,5 +79,12 @@ export async function listUserUsageStats() {
   return result.users
 }
 export const applyFigureRows = rows => invoke(appwriteConfig.libraryFunctionId, { service: 'figures', action: 'apply', rows })
-export const listFigureAudit = ({ cursor, limit = 25 } = {}) => invoke(appwriteConfig.libraryFunctionId, { service: 'figures', action: 'audit', cursor, limit })
+export function listFigureAudit({ cursor, limit = 25 } = {}) {
+  return invoke(appwriteConfig.libraryFunctionId, {
+    service: 'figures',
+    action: 'audit',
+    cursor,
+    limit,
+  })
+}
 export const listRoleAudit = ({ cursor, limit = 25 } = {}) => invoke(appwriteConfig.userManagementFunctionId, { action: 'audit', cursor, limit })

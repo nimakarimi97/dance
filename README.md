@@ -59,11 +59,13 @@ I media privati vengono caricati con richieste SDK autenticate e visualizzati co
 Il workflow [.github/workflows/deploy.yml](.github/workflows/deploy.yml) builda e pubblica il sito a ogni push su `main`.
 
 Configurazione una tantum:
+
 1. **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 2. **Custom domain**: `dance.nimakarimi.me` (il file `CNAME` è già in `public/` e finisce in `dist/`).
 3. Dopo il primo DNS corretto, abilita **Enforce HTTPS**.
 
 DNS su Namecheap (Advanced DNS):
+
 - Tipo `CNAME Record`, Host `dance`, Valore `<tuo-utente>.github.io.`, TTL Automatic.
 
 Il routing usa URL puliti (ad esempio `/danza/salsa`). Il file `public/404.html` ripristina le rotte dirette su GitHub Pages; includilo nel deploy insieme al sito.

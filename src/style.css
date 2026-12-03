@@ -72,18 +72,61 @@
   color-scheme: dark;
 }
 
-[data-dance='salsa'] { --accent: var(--salsa); --accent-text: var(--brand-text); }
-[data-dance='bachata'] { --accent: var(--bachata); --accent-text: #4846a5; }
-[data-theme='dark'] [data-dance='bachata'] { --accent-text: #b6b4ff; }
+[data-dance='salsa'] {
+  --accent: var(--salsa);
+  --accent-text: var(--brand-text);
+}
+[data-dance='bachata'] {
+  --accent: var(--bachata);
+  --accent-text: #4846a5;
+}
+[data-theme='dark'] [data-dance='bachata'] {
+  --accent-text: #b6b4ff;
+}
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
-:where(html, body, div, main, header, footer, nav, aside, section, article, details, summary, form, fieldset, label, input, select, textarea, button, a, p, h1, h2, h3, span, td, th) {
-  transition: background-color 0.25s ease, border-color 0.25s ease;
+:where(
+  html,
+  body,
+  div,
+  main,
+  header,
+  footer,
+  nav,
+  aside,
+  section,
+  article,
+  details,
+  summary,
+  form,
+  fieldset,
+  label,
+  input,
+  select,
+  textarea,
+  button,
+  a,
+  p,
+  h1,
+  h2,
+  h3,
+  span,
+  td,
+  th
+) {
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease;
 }
 
 :where(html, body, .brand, .footer, .dashboard, .user-link) {
-  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease;
 }
 
 html {
@@ -91,7 +134,8 @@ html {
   scroll-padding-top: 5rem;
 }
 
-html, body {
+html,
+body {
   margin: 0;
   background: var(--ink);
   color: var(--text);
@@ -101,20 +145,62 @@ html, body {
   -webkit-tap-highlight-color: transparent;
 }
 
-h1, h2, h3 { margin: 0; line-height: 1.05; text-wrap: balance; }
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.05;
+  text-wrap: balance;
+}
 
-a { color: inherit; }
+a {
+  color: inherit;
+}
 
-a, button, input, select, summary { touch-action: manipulation; }
-button, input, select, textarea { font: inherit; }
-input, select, textarea { accent-color: var(--brand); }
-:where(input:not([type='checkbox']):not([type='radio']), select, textarea) { border-color: var(--input-line); }
-input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
-button, summary { cursor: pointer; }
-button:active:not(:disabled), .btn:active { filter: brightness(0.94); }
-img, video { max-width: 100%; }
-main { min-width: 0; }
-p { text-wrap: pretty; }
+a,
+button,
+input,
+select,
+summary {
+  touch-action: manipulation;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+input,
+select,
+textarea {
+  accent-color: var(--brand);
+}
+:where(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+  border-color: var(--input-line);
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+button,
+summary {
+  cursor: pointer;
+}
+button:active:not(:disabled),
+.btn:active {
+  filter: brightness(0.94);
+}
+img,
+video {
+  max-width: 100%;
+}
+main {
+  min-width: 0;
+}
+p {
+  text-wrap: pretty;
+}
 
 :focus-visible {
   outline: 3px solid var(--focus);
@@ -127,7 +213,9 @@ p { text-wrap: pretty; }
   margin-inline: auto;
 }
 
-.script { font-family: 'Caveat', cursive; }
+.script {
+  font-family: 'Caveat', cursive;
+}
 
 .visually-hidden {
   position: absolute;
@@ -150,9 +238,14 @@ p { text-wrap: pretty; }
   font-size: 1rem;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s;
 }
-.chip:hover { border-color: var(--accent-text); }
+.chip:hover {
+  border-color: var(--accent-text);
+}
 .chip.active {
   background: var(--accent);
   border-color: transparent;
@@ -184,16 +277,27 @@ p { text-wrap: pretty; }
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.2s, border-color 0.2s, opacity 0.2s;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    opacity 0.2s;
 }
-.btn:hover:not(:disabled) { border-color: var(--text); }
-.btn:disabled { opacity: 0.6; cursor: wait; }
+.btn:hover:not(:disabled) {
+  border-color: var(--text);
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
 .btn-primary {
   background: var(--brand);
   border-color: transparent;
   color: #fff;
 }
-.btn-primary:hover:not(:disabled) { border-color: var(--text); filter: brightness(1.08); }
+.btn-primary:hover:not(:disabled) {
+  border-color: var(--text);
+  filter: brightness(1.08);
+}
 
 .state {
   display: grid;
@@ -203,22 +307,37 @@ p { text-wrap: pretty; }
   text-align: center;
   color: var(--muted);
 }
-.state h1, .state h2 { color: var(--text); font-size: 2.6rem; }
-.state p { margin: 0; max-width: 44ch; }
+.state h1,
+.state h2 {
+  color: var(--text);
+  font-size: 2.6rem;
+}
+.state p {
+  margin: 0;
+  max-width: 44ch;
+}
 
 .skeleton {
   border-radius: var(--radius);
   background: linear-gradient(100deg, var(--ink-2) 30%, var(--ink-3) 50%, var(--ink-2) 70%) 0 0 / 200% 100%;
   animation: shimmer 1.4s linear infinite;
 }
-@keyframes shimmer { to { background-position: -200% 0; } }
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
 
 @media (pointer: fine) {
-  html { overscroll-behavior: none; }
+  html {
+    overscroll-behavior: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

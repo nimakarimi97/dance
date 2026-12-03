@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { it } from 'vitest'
 import { createUserManagementHandler } from '../functions/user-management/user-management.js'
 
 function makeContext(body, { actorId = 'admin-1', method = 'POST' } = {}) {
@@ -7,7 +7,9 @@ function makeContext(body, { actorId = 'admin-1', method = 'POST' } = {}) {
   const context = {
     req: {
       method,
-      headers: actorId ? { 'x-appwrite-user-id': actorId } : {},
+      headers: actorId
+        ? { 'x-appwrite-user-id': actorId }
+        : {},
       bodyJson: body,
     },
     res: {
@@ -19,23 +21,38 @@ function makeContext(body, { actorId = 'admin-1', method = 'POST' } = {}) {
     log() {},
     error() {},
   }
-  return { context, get response() { return response } }
+  return {
+    context,
+    get response() { return response },
+  }
 }
 
-test('user listing requires a super admin and paginates every Appwrite user', async () => {
+it('user listing requires a super admin and paginates every Appwrite user', async () => {
   const pages = [
     Array.from({ length: 100 }, (_, index) => ({ $id: `user-${index}`, name: `User ${index}`, labels: [] })),
-    [{ $id: 'last-user', name: 'Last user', email: 'last@example.com', labels: ['admin'] }],
+    [
+      {
+        $id: 'last-user',
+        name: 'Last user',
+        email: 'last@example.com',
+        labels: ['admin'],
+      },
+    ],
   ]
   const cursors = []
   const handler = createUserManagementHandler({
     async getUser(userId) {
       assert.equal(userId, 'admin-1')
-      return { $id: userId, labels: ['superadmin'] }
+      return {
+        $id: userId,
+        labels: ['superadmin'],
+      }
     },
     async listUsersPage(cursor) {
       cursors.push(cursor)
-      return { users: pages.shift() }
+      return {
+        users: pages.shift(),
+      }
     },
     async listGoogleIdentitiesPage() { return { identities: [] } },
   })
@@ -50,7 +67,7 @@ test('user listing requires a super admin and paginates every Appwrite user', as
   assert.deepEqual(cursors, [undefined, 'user-99'])
 })
 
-test('user listing reports the sign-in providers each user has used', async () => {
+it('user listing reports the sign-in providers each user has used', async () => {
   const identityPages = [
     Array.from({ length: 100 }, (_, index) => ({ $id: `identity-${index}`, userId: `user-${index}`, provider: 'google' })),
     [
@@ -60,13 +77,30 @@ test('user listing reports the sign-in providers each user has used', async () =
   ]
   const identityCursors = []
   const handler = createUserManagementHandler({
-    async getUser() { return { $id: 'admin-1', labels: ['superadmin'] } },
+    async getUser() {
+      return {
+        $id: 'admin-1',
+        labels: ['superadmin'],
+      }
+    },
     async listUsersPage() {
-      return { users: [{ $id: 'google-user', name: 'G User', email: 'g@example.com', labels: [] }, { $id: 'plain-user', labels: [] }] }
+      return {
+        users: [
+          {
+            $id: 'google-user',
+            name: 'G User',
+            email: 'g@example.com',
+            labels: [],
+          },
+          { $id: 'plain-user', labels: [] },
+        ],
+      }
     },
     async listGoogleIdentitiesPage(cursor) {
       identityCursors.push(cursor)
-      return { identities: identityPages.shift() }
+      return {
+        identities: identityPages.shift(),
+      }
     },
   })
   const call = makeContext({ action: 'list' })
@@ -79,12 +113,19 @@ test('user listing reports the sign-in providers each user has used', async () =
   assert.deepEqual(identityCursors, [undefined, 'identity-99'])
 })
 
-test('non-super-admins cannot list users or change labels', async () => {
+it('non-super-admins cannot list users or change labels', async () => {
   let listCalled = false
   let updateCalled = false
   const handler = createUserManagementHandler({
-    async getUser() { return { labels: ['admin'] } },
-    async listUsersPage() { listCalled = true; return { users: [] } },
+    async getUser() {
+      return {
+        labels: ['admin'],
+      }
+    },
+    async listUsersPage() {
+      listCalled = true
+      return { users: [] }
+    },
     async updateLabels() { updateCalled = true },
   })
   const call = makeContext({ action: 'set-role', userId: 'target', role: 'admin' })
@@ -96,17 +137,24 @@ test('non-super-admins cannot list users or change labels', async () => {
   assert.equal(updateCalled, false)
 })
 
-test('role audit resolves actor and target display names', async () => {
+it('role audit resolves actor and target display names', async () => {
   const handler = createUserManagementHandler({
     async getUser(userId) {
       return {
         $id: userId,
         name: { 'admin-1': 'Ada Lovelace', 'member-1': 'Grace Hopper' }[userId],
-        labels: userId === 'admin-1' ? ['superadmin'] : [],
+        labels: userId === 'admin-1'
+          ? ['superadmin']
+          : [],
       }
     },
     async listAudit() {
-      return { entries: [{ actorId: 'admin-1', targetId: 'member-1' }], nextCursor: null }
+      return {
+        entries: [
+          { actorId: 'admin-1', targetId: 'member-1' },
+        ],
+        nextCursor: null,
+      }
     },
   })
   const call = makeContext({ action: 'audit' })
@@ -118,20 +166,33 @@ test('role audit resolves actor and target display names', async () => {
   assert.equal(call.response.payload.entries[0].targetName, 'Grace Hopper')
 })
 
-test('role updates preserve unrelated labels and cannot target the caller', async () => {
+it('role updates preserve unrelated labels and cannot target the caller', async () => {
   let updatedLabels
   const handler = createUserManagementHandler({
     unique: () => 'operation-1',
     async createAudit(data) { return data },
     async getUser(userId) {
       return userId === 'admin-1'
-        ? { $id: userId, labels: ['superadmin'] }
-        : { $id: userId, name: 'Target', email: 'target@example.com', labels: ['subscriber'] }
+        ? {
+            $id: userId,
+            labels: ['superadmin'],
+          }
+        : {
+            $id: userId,
+            name: 'Target',
+            email: 'target@example.com',
+            labels: ['subscriber'],
+          }
     },
     async updateLabels(userId, labels) {
       assert.equal(userId, 'target')
       updatedLabels = labels
-      return { $id: userId, name: 'Target', email: 'target@example.com', labels }
+      return {
+        $id: userId,
+        name: 'Target',
+        email: 'target@example.com',
+        labels,
+      }
     },
   })
   const call = makeContext({ action: 'set-role', userId: 'target', role: 'admin' })
@@ -147,11 +208,18 @@ test('role updates preserve unrelated labels and cannot target the caller', asyn
   assert.equal(selfCall.response.status, 409)
 })
 
-test('role changes fail closed without a durable pending audit', async () => {
+it('role changes fail closed without a durable pending audit', async () => {
   let changed = false
   const handler = createUserManagementHandler({
     unique: () => 'operation-1',
-    async getUser(id) { return { $id: id, labels: id === 'admin-1' ? ['superadmin'] : [] } },
+    async getUser(id) {
+      return {
+        $id: id,
+        labels: id === 'admin-1'
+          ? ['superadmin']
+          : [],
+      }
+    },
     async createAudit() { throw new Error('private upstream details') },
     async updateLabels() { changed = true },
   })
@@ -162,36 +230,65 @@ test('role changes fail closed without a durable pending audit', async () => {
   assert.doesNotMatch(JSON.stringify(call.response), /private upstream/)
 })
 
-test('role audit appends pending then truthful completion, or unknown error', async () => {
+it('role audit appends pending then truthful completion, or unknown error', async () => {
   for (const failChange of [false, true]) {
     const records = []
     const order = []
     const handler = createUserManagementHandler({
       unique: () => 'operation-1',
-      async getUser(id) { return { $id: id, labels: id === 'admin-1' ? ['superadmin'] : ['subscriber'], prefs: { privateNote: 'secret' } } },
-      async createAudit(data) { order.push(data.status); records.push(data); return data },
+      async getUser(id) {
+        return {
+          $id: id,
+          labels: id === 'admin-1'
+            ? ['superadmin']
+            : ['subscriber'],
+          prefs: { privateNote: 'secret' },
+        }
+      },
+      async createAudit(data) {
+        order.push(data.status)
+        records.push(data)
+        return data
+      },
       async updateLabels(id, labels) {
         order.push('change')
-        if (failChange) throw new Error('timeout')
+        if (failChange)
+          throw new Error('timeout')
         return { $id: id, labels }
       },
     })
     const call = makeContext({ action: 'set-role', userId: 'target', role: 'admin' })
     await handler(call.context)
-    assert.deepEqual(order, ['pending', 'change', failChange ? 'error' : 'completed'])
+    assert.deepEqual(order, [
+      'pending',
+      'change',
+      failChange ? 'error' : 'completed',
+    ])
     assert.equal(call.response.status, failChange ? 500 : 200)
     assert.equal(records[0].operationId, records[1].operationId)
     assert.doesNotMatch(JSON.stringify(records), /secret|subscriber|privateNote/)
-    if (failChange) assert.equal(JSON.parse(records[1].after).outcome, 'unknown')
+    if (failChange)
+      assert.equal(JSON.parse(records[1].after).outcome, 'unknown')
   }
 })
 
-test('completion audit failure reports an applied role without claiming rollback', async () => {
+it('completion audit failure reports an applied role without claiming rollback', async () => {
   let count = 0
   const handler = createUserManagementHandler({
     unique: () => 'operation-1',
-    async getUser(id) { return { $id: id, labels: id === 'admin-1' ? ['superadmin'] : [] } },
-    async createAudit(data) { if (++count === 2) throw new Error('down'); return data },
+    async getUser(id) {
+      return {
+        $id: id,
+        labels: id === 'admin-1'
+          ? ['superadmin']
+          : [],
+      }
+    },
+    async createAudit(data) {
+      if (++count === 2)
+        throw new Error('down')
+      return data
+    },
     async updateLabels(id, labels) { return { $id: id, labels } },
   })
   const call = makeContext({ action: 'set-role', userId: 'target', role: 'admin' })

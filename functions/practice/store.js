@@ -2,7 +2,8 @@ export function createPracticeStore({ db, users, databaseId, figuresTableId, Que
   const params = (tableId, rowId) => ({ databaseId, tableId, rowId })
   async function owned(tableId, rowId, owner) {
     const row = await db.getRow(params(tableId, rowId))
-    if (row.owner !== owner) throw Object.assign(new Error('Forbidden'), { code: 403 })
+    if (row.owner !== owner)
+      throw Object.assign(new Error('Forbidden'), { code: 403 })
     return row
   }
   return {
@@ -14,13 +15,27 @@ export function createPracticeStore({ db, users, databaseId, figuresTableId, Que
       const rows = []
       let page
       const ordering = tableId === 'practice_lists'
-        ? [Query.orderDesc('$updatedAt'), Query.orderAsc('$id')]
-        : [Query.orderAsc('$id')]
+        ? [
+            Query.orderDesc('$updatedAt'),
+            Query.orderAsc('$id'),
+          ]
+        : [
+            Query.orderAsc('$id'),
+          ]
       do {
         page = await db.listRows({
-          databaseId, tableId,
-          queries: [Query.equal('owner', owner), Query.limit(100), ...ordering,
-            ...(rows.length ? [Query.cursorAfter(rows.at(-1).$id)] : [])],
+          databaseId,
+          tableId,
+          queries: [
+            Query.equal('owner', owner),
+            Query.limit(100),
+            ...ordering,
+            ...(rows.length
+              ? [
+                  Query.cursorAfter(rows.at(-1).$id),
+                ]
+              : []),
+          ],
         })
         rows.push(...page.rows)
       } while (page.rows.length === 100)
@@ -31,16 +46,37 @@ export function createPracticeStore({ db, users, databaseId, figuresTableId, Que
       try {
         existing = await owned(tableId, rowId, owner)
       } catch (cause) {
-        if (cause.code !== 404) throw cause
+        if (cause.code !== 404)
+          throw cause
       }
-      const permissions = [readPermission(owner)]
-      if (existing) return db.updateRow({ ...params(tableId, rowId), data, permissions })
+      const permissions = [
+        readPermission(owner),
+      ]
+      if (existing) {
+        return db.updateRow({
+          ...params(tableId, rowId),
+          data,
+          permissions,
+        })
+      }
       try {
-        return await db.createRow({ ...params(tableId, rowId), data: { ...defaults, ...data }, permissions })
+        return await db.createRow({
+          ...params(tableId, rowId),
+          data: {
+            ...defaults,
+            ...data,
+          },
+          permissions,
+        })
       } catch (cause) {
-        if (cause.code !== 409) throw cause
+        if (cause.code !== 409)
+          throw cause
         await owned(tableId, rowId, owner)
-        return db.updateRow({ ...params(tableId, rowId), data, permissions })
+        return db.updateRow({
+          ...params(tableId, rowId),
+          data,
+          permissions,
+        })
       }
     },
     remove: (tableId, rowId) => db.deleteRow(params(tableId, rowId)),

@@ -27,13 +27,13 @@ Execution permissions supplement, not replace, fresh server authorization.
 Before enabling the new client, provision these columns in the existing `dance`
 database (or configured database ID):
 
-* `figures`: retain `nome` (string 255), `danza` (string 36), `stili` (string array),
+- `figures`: retain `nome` (string 255), `danza` (string 36), `stili` (string array),
   `youtubeId`, `videoFileId`, `imageFileId` (optional strings), and `createdBy`
   (optional string 36). Add optional `aliases` (string array, each item size 100),
   `description` (text, validated to 4000 characters), and nullable optional
   `difficulty` (enum `beginner`, `intermediate`, `advanced`; default null).
   Wait until columns are available before using metadata writes.
-* `figure_audit` and `role_audit`: identical columns, all required:
+- `figure_audit` and `role_audit`: identical columns, all required:
   `kind` (string 16), `actorId` and `targetId` (string 36),
   `operationId` (string 36), `action` (string 32), `status` (string 16),
   `before` and `after` (text, **at least 65536 characters each**).
@@ -178,22 +178,22 @@ on the full statistics page to show or hide that chart series or event category.
 All actions are POST JSON via synchronous authenticated Function executions.
 `src/lib/admin-api.js` exposes:
 
-* `saveAdminFigure({id?, data, expectedUpdatedAt?})` → figure row.
+- `saveAdminFigure({id?, data, expectedUpdatedAt?})` → figure row.
   Function request `{service:"figures",action:"save",id?,data,expectedUpdatedAt?}` → `{figure}`.
-* `deleteAdminFigure({id, expectedUpdatedAt})` → deleted figure ID.
+- `deleteAdminFigure({id, expectedUpdatedAt})` → deleted figure ID.
   Function request `{service:"figures",action:"delete",id,expectedUpdatedAt}` → `{deleted}`.
   Deletion and its `delete` audit snapshot commit in one transaction; the caller
   must provide the figure version shown in the catalog.
   Redeploy `dance-library` with the delete handler before publishing the delete
   client; older deployments reject this action with HTTP 400 `Invalid action.`
-* `applyFigureRows(rows)` → `{figures}`.
+- `applyFigureRows(rows)` → `{figures}`.
   Function request `{service:"figures",action:"apply",rows:[{id?,data,expectedUpdatedAt?}]}`.
-* `listFigureAudit({cursor?,limit?})` and `listRoleAudit(...)`
+- `listFigureAudit({cursor?,limit?})` and `listRoleAudit(...)`
   → `{entries,nextCursor}`. Function action `audit`; default limit 25, max 50.
   Figure audit requests also require `service:"figures"`; role requests use
   the separate user-management Function without a service field.
   Pass the returned opaque `nextCursor` unchanged; null means end of history.
-* `listFavoriteStats()` and `listUserUsageStats()` invoke admin-only
+- `listFavoriteStats()` and `listUserUsageStats()` invoke admin-only
   `favoriteStats` and `usageStats` actions on `dance-library`. Favorite counts
   are current snapshots from `figure_practice`, not historical totals. User
   summaries include account name, page views, figure views, clicks, and each

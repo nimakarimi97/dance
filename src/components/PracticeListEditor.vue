@@ -1,8 +1,8 @@
 <script setup>
 import { computed, shallowRef } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
-import { practiceRequest } from '../lib/practice-api.js'
 import { isOnline } from '../lib/online.js'
+import { practiceRequest } from '../lib/practice-api.js'
 import { useUnsavedWarning } from '../lib/unsaved.js'
 
 const props = defineProps({
@@ -11,7 +11,9 @@ const props = defineProps({
 })
 const emit = defineEmits(['saved', 'close'])
 const name = shallowRef(props.list?.name || '')
-const ids = shallowRef([...(props.list?.figureIds || [])])
+const ids = shallowRef([
+  ...(props.list?.figureIds || []),
+])
 const selected = shallowRef('')
 const error = shallowRef('')
 const busy = shallowRef(false)
@@ -19,10 +21,12 @@ const dirty = computed(() => name.value !== (props.list?.name || '')
   || JSON.stringify(ids.value) !== JSON.stringify(props.list?.figureIds || []))
 useUnsavedWarning(() => dirty.value || busy.value)
 const entries = computed(() => ids.value.map(id => ({
-  id, nome: props.figures.find(figure => figure.id === id)?.nome || `Figura non disponibile (${id})`,
+  id,
+  nome: props.figures.find(figure => figure.id === id)?.nome || `Figura non disponibile (${id})`,
 })))
 function add() {
-  if (selected.value && !ids.value.includes(selected.value)) ids.value = [...ids.value, selected.value]
+  if (selected.value && !ids.value.includes(selected.value))
+    ids.value = [...ids.value, selected.value]
   selected.value = ''
 }
 async function submit() {
@@ -30,8 +34,11 @@ async function submit() {
   error.value = ''
   try {
     await practiceRequest('save-list', {
-      ...(props.list ? { id: props.list.$id } : {}),
-      name: name.value, figureIds: ids.value,
+      ...(props.list
+        ? { id: props.list.$id }
+        : {}),
+      name: name.value,
+      figureIds: ids.value,
     })
     emit('saved')
   } catch (cause) {
@@ -41,12 +48,14 @@ async function submit() {
   }
 }
 function canClose() {
+  // eslint-disable-next-line no-alert
   return !busy.value && (!dirty.value || window.confirm('Scartare le modifiche alla lista?'))
 }
 defineExpose({ canClose })
 onBeforeRouteLeave(canClose)
 function close() {
-  if (canClose()) emit('close')
+  if (canClose())
+    emit('close')
 }
 </script>
 
@@ -54,7 +63,7 @@ function close() {
   <form class="list-editor" @submit.prevent="submit">
     <h3>{{ list ? 'Modifica lista' : 'Nuova lista' }}</h3>
     <fieldset :disabled="busy || !isOnline">
-      <label>Nome della lista<input v-model="name" required maxlength="100" /></label>
+      <label>Nome della lista<input v-model="name" required maxlength="100"></label>
       <label>Aggiungi figura
         <select v-model="selected">
           <option value="">Scegli una figura</option>
@@ -62,19 +71,33 @@ function close() {
             figure.nome }}</option>
         </select>
       </label>
-      <button type="button" class="btn" :disabled="!selected || ids.length >= 200" @click="add">Aggiungi</button>
-      <p v-if="!entries.length">La lista è vuota. Puoi aggiungere figure anche dalle loro schede.</p>
+      <button type="button" class="btn" :disabled="!selected || ids.length >= 200" @click="add">
+        Aggiungi
+      </button>
+      <p v-if="!entries.length">
+        La lista è vuota. Puoi aggiungere figure anche dalle loro schede.
+      </p>
       <ul class="entries">
         <li v-for="entry in entries" :key="entry.id">
           <span>{{ entry.nome }}</span>
-          <button type="button" class="btn" :aria-label="`Rimuovi ${entry.nome}`"
-            @click="ids = ids.filter(id => id !== entry.id)">Rimuovi</button>
+          <button
+            type="button" class="btn" :aria-label="`Rimuovi ${entry.nome}`"
+            @click="ids = ids.filter(id => id !== entry.id)"
+          >
+            Rimuovi
+          </button>
         </li>
       </ul>
-      <button type="submit" class="btn btn-primary">{{ busy ? 'Salvataggio…' : 'Salva lista' }}</button>
+      <button type="submit" class="btn btn-primary">
+        {{ busy ? 'Salvataggio…' : 'Salva lista' }}
+      </button>
     </fieldset>
-    <button type="button" class="btn" :disabled="busy" @click="close">Chiudi</button>
-    <p v-if="error" role="alert">{{ error }}</p>
+    <button type="button" class="btn" :disabled="busy" @click="close">
+      Chiudi
+    </button>
+    <p v-if="error" role="alert">
+      {{ error }}
+    </p>
   </form>
 </template>
 

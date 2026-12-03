@@ -1,8 +1,8 @@
 <script setup>
 import { computed, onMounted, shallowRef } from 'vue'
-import { currentUser, isSuperAdmin } from '../lib/auth.js'
 import { figures } from '../data/danze.js'
 import { ANALYTICS_EVENTS } from '../lib/analytics.js'
+import { currentUser, isSuperAdmin } from '../lib/auth.js'
 import { recordAnalyticsEvent } from '../lib/figures.js'
 import { listUsers, setUserRole } from '../lib/roles.js'
 import StudioLoader from './StudioLoader.vue'
@@ -12,12 +12,14 @@ const error = shallowRef('')
 const pending = shallowRef('')
 
 const rows = computed(() => {
-  if (!users.value) return []
+  if (!users.value)
+    return []
   const counts = new Map()
   for (const figure of figures.value) {
-    if (figure.createdBy) counts.set(figure.createdBy, (counts.get(figure.createdBy) ?? 0) + 1)
+    if (figure.createdBy)
+      counts.set(figure.createdBy, (counts.get(figure.createdBy) ?? 0) + 1)
   }
-  return users.value.map((user) => ({ ...user, figures: counts.get(user.userId) ?? 0 }))
+  return users.value.map(user => ({ ...user, figures: counts.get(user.userId) ?? 0 }))
 })
 
 async function load() {
@@ -38,8 +40,10 @@ async function changeRole(user, role) {
   error.value = ''
   try {
     await setUserRole(user.$id, role)
-    users.value = users.value.map((entry) =>
-      entry.$id === user.$id ? { ...entry, role } : entry,
+    users.value = users.value.map(entry =>
+      entry.$id === user.$id
+        ? { ...entry, role }
+        : entry,
     )
     recordAnalyticsEvent({
       eventType: role === 'admin'
@@ -67,21 +71,37 @@ onMounted(load)
 <template>
   <section class="user-roles" aria-labelledby="user-roles-title">
     <header>
-      <h2 id="user-roles-title">Utenti</h2>
+      <h2 id="user-roles-title">
+        Utenti
+      </h2>
       <p>Promuovi o retrocedi gli utenti e controlla quante figure hanno aggiunto.</p>
     </header>
 
-    <p v-if="error" class="roles-error" role="alert">{{ error }}</p>
+    <p v-if="error" class="roles-error" role="alert">
+      {{ error }}
+    </p>
     <StudioLoader v-if="!users && !error" label="Caricamento utenti…" />
     <table v-else-if="users">
       <thead>
         <tr>
-          <th scope="col">Nome</th>
-          <th scope="col">Email</th>
-          <th scope="col">Ruolo</th>
-          <th scope="col">Accesso</th>
-          <th scope="col">Figure aggiunte</th>
-          <th scope="col"><span class="visually-hidden">Azioni</span></th>
+          <th scope="col">
+            Nome
+          </th>
+          <th scope="col">
+            Email
+          </th>
+          <th scope="col">
+            Ruolo
+          </th>
+          <th scope="col">
+            Accesso
+          </th>
+          <th scope="col">
+            Figure aggiunte
+          </th>
+          <th scope="col">
+            <span class="visually-hidden">Azioni</span>
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -91,25 +111,39 @@ onMounted(load)
             <span class="user-email">{{ user.email || '—' }}</span>
           </td>
           <td>{{ user.email || '—' }}</td>
-          <td><span class="role-badge" :class="`role-${user.role}`">{{ user.role === 'superadmin' ? 'Super admin' :
-            user.role === 'admin' ? 'Admin' : 'Utente' }}</span></td>
+          <td>
+            <span class="role-badge" :class="`role-${user.role}`">{{ user.role === 'superadmin' ? 'Super admin'
+              : user.role === 'admin' ? 'Admin' : 'Utente' }}</span>
+          </td>
           <td class="provider-cell">
-            <span v-if="user.providers?.includes('google')" class="google-badge" role="img"
-              aria-label="Accesso con Google" title="Accesso con Google">G</span>
+            <span
+              v-if="user.providers?.includes('google')" class="google-badge" role="img"
+              aria-label="Accesso con Google" title="Accesso con Google"
+            >G</span>
             <span v-else class="provider-none" aria-label="Email e password">—</span>
           </td>
           <td>{{ user.figures }}</td>
           <td>
-            <button v-if="isSuperAdmin && user.role !== 'admin' && user.role !== 'superadmin'" type="button"
-              class="role-action" :disabled="pending === user.$id" @click="changeRole(user, 'admin')">Promuovi ad
-              admin</button>
-            <button v-else-if="isSuperAdmin && user.$id !== currentUser?.$id && user.role === 'admin'" type="button"
-              class="role-action" :disabled="pending === user.$id" @click="changeRole(user, 'user')">Retrocedi a
-              utente</button>
+            <button
+              v-if="isSuperAdmin && user.role !== 'admin' && user.role !== 'superadmin'" type="button"
+              class="role-action" :disabled="pending === user.$id" @click="changeRole(user, 'admin')"
+            >
+              Promuovi ad
+              admin
+            </button>
+            <button
+              v-else-if="isSuperAdmin && user.$id !== currentUser?.$id && user.role === 'admin'" type="button"
+              class="role-action" :disabled="pending === user.$id" @click="changeRole(user, 'user')"
+            >
+              Retrocedi a
+              utente
+            </button>
           </td>
         </tr>
         <tr v-if="!rows.length">
-          <td colspan="6">Nessun utente registrato.</td>
+          <td colspan="6">
+            Nessun utente registrato.
+          </td>
         </tr>
       </tbody>
     </table>
@@ -132,7 +166,7 @@ onMounted(load)
 }
 
 .user-roles header p,
-.user-roles>p {
+.user-roles > p {
   margin: 0.4rem 0 1rem;
   color: var(--studio-muted);
   font-size: 0.88rem;

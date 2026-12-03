@@ -22,7 +22,13 @@ const recentEvents = computed(() => (events.value ?? []).filter((event) => {
 }))
 const timeline = computed(() => events.value
   ? buildEventTimeline(recentEvents.value, 7, now.value)
-  : { labels: [], views: [], pageViews: [], clicks: [], adminActions: [] })
+  : {
+      labels: [],
+      views: [],
+      pageViews: [],
+      clicks: [],
+      adminActions: [],
+    })
 const stats = computed(() => events.value
   ? summarizeViews(recentEvents.value, figures.value, dances, now.value)
   : null)
@@ -33,7 +39,7 @@ const daily = computed(() => timeline.value.labels.map((label, index) => ({
   adminActions: timeline.value.adminActions[index],
   total: timeline.value.pageViews[index] + timeline.value.clicks[index] + timeline.value.adminActions[index],
 })))
-const maxActivity = computed(() => Math.max(1, ...daily.value.map((day) => day.total)))
+const maxActivity = computed(() => Math.max(1, ...daily.value.map(day => day.total)))
 
 async function load() {
   loading.value = true
@@ -42,7 +48,9 @@ async function load() {
     events.value = await listAnalyticsEvents()
     now.value = Date.now()
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'Impossibile caricare le attività.'
+    error.value = cause instanceof Error
+      ? cause.message
+      : 'Impossibile caricare le attività.'
   } finally {
     loading.value = false
   }
@@ -55,9 +63,12 @@ onMounted(load)
   <section class="activity-snapshot" aria-labelledby="snapshot-title">
     <header class="snapshot-heading">
       <div>
-        <h2 id="snapshot-title">Attività degli ultimi 7 giorni</h2>
+        <h2 id="snapshot-title">
+          Attività degli ultimi 7 giorni
+        </h2>
         <p>Visite alle figure, click e operazioni amministrative.</p>
       </div>
+      <!-- eslint-disable-next-line vue/custom-event-name-casing -->
       <button type="button" class="snapshot-link" @click="emit('open-analytics')">
         Apri statistiche
         <span aria-hidden="true">↗</span>
@@ -66,7 +77,9 @@ onMounted(load)
 
     <p v-if="error" class="snapshot-error" role="alert">
       {{ error }}
-      <button type="button" class="snapshot-retry" @click="load">Riprova</button>
+      <button type="button" class="snapshot-retry" @click="load">
+        Riprova
+      </button>
     </p>
     <StudioLoader v-else-if="loading" compact label="Caricamento delle attività…" />
     <div v-else class="snapshot-content">
@@ -111,15 +124,25 @@ onMounted(load)
           <caption>Attività per giorno</caption>
           <thead>
             <tr>
-              <th scope="col">Giorno</th>
-              <th scope="col">Visite</th>
-              <th scope="col">Click</th>
-              <th scope="col">Azioni admin</th>
+              <th scope="col">
+                Giorno
+              </th>
+              <th scope="col">
+                Visite
+              </th>
+              <th scope="col">
+                Click
+              </th>
+              <th scope="col">
+                Azioni admin
+              </th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="day in daily" :key="day.label">
-              <th scope="row">{{ day.label }}</th>
+              <th scope="row">
+                {{ day.label }}
+              </th>
               <td>{{ day.pageViews }}</td>
               <td>{{ day.clicks }}</td>
               <td>{{ day.adminActions }}</td>

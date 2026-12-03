@@ -7,8 +7,8 @@ const props = defineProps({
   active: { type: String, required: true },
   count: { type: Number, default: null },
 })
-const activeLabel = computed(() => props.items.find(item => item.id === props.active)?.label)
 const emit = defineEmits(['select'])
+const activeLabel = computed(() => props.items.find(item => item.id === props.active)?.label)
 const expanded = shallowRef(false)
 const desktop = shallowRef(false)
 const toggle = useTemplateRef('toggle')
@@ -27,7 +27,8 @@ function select(id) {
   emit('select', id)
 }
 function close() {
-  if (!expanded.value) return
+  if (!expanded.value)
+    return
   expanded.value = false
   toggle.value?.focus()
 }
@@ -35,17 +36,23 @@ function close() {
 
 <template>
   <aside class="dashboard-navigation" @keydown.esc="close">
-    <button ref="toggle" class="navigation-toggle" type="button" :aria-expanded="expanded"
-      aria-controls="dashboard-sections" @click="expanded = !expanded">
+    <button
+      ref="toggle" class="navigation-toggle" type="button" :aria-expanded="expanded"
+      aria-controls="dashboard-sections" @click="expanded = !expanded"
+    >
       <StudioIcon :name="expanded ? 'close' : 'menu'" />
       <span>Sezioni dashboard</span>
       <span class="navigation-current">{{ activeLabel }}</span>
     </button>
 
-    <h2 class="navigation-title">Il tuo studio</h2>
+    <h2 class="navigation-title">
+      Il tuo studio
+    </h2>
     <nav v-show="expanded || desktop" id="dashboard-sections" aria-label="Navigazione dashboard">
-      <button v-for="item in items" :key="item.id" type="button" :class="{ selected: active === item.id }"
-        :aria-current="active === item.id ? 'page' : undefined" @click="select(item.id)">
+      <button
+        v-for="item in items" :key="item.id" type="button" :class="{ selected: active === item.id }"
+        :aria-current="active === item.id ? 'page' : undefined" @click="select(item.id)"
+      >
         <StudioIcon :name="item.icon" /><span>{{ item.label }}</span>
         <span v-if="item.id === 'catalogo' && count !== null" class="nav-count">{{ count }}</span>
       </button>

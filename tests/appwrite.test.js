@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import { after, afterEach, mock, test } from 'node:test'
 import { Query } from 'appwrite'
 import { createServer } from 'vite'
+import { after, afterEach, it, mock } from 'vitest'
 
 const server = await createServer({
   configFile: false,
@@ -27,31 +27,41 @@ const { practiceRequest } = await server.ssrLoadModule('/src/lib/practice-api.js
 afterEach(() => mock.restoreAll())
 after(() => server.close())
 
-test('signup rejects mismatched confirmation before creating an account', async () => {
+it('signup rejects mismatched confirmation before creating an account', async () => {
   const create = mock.method(account, 'create', async () => {})
   await assert.rejects(auth.registerWithEmail({
-    firstName: 'Test', lastName: 'Person', email: 'test@example.com', password: 'password-one', confirmPassword: 'password-two',
+    firstName: 'Test',
+    lastName: 'Person',
+    email: 'test@example.com',
+    password: 'password-one',
+    confirmPassword: 'password-two',
   }), /password non coincidono/)
   assert.equal(create.mock.callCount(), 0)
 })
 
-test('signup requires first and last names and saves a combined Appwrite display name', async () => {
+it('signup requires first and last names and saves a combined Appwrite display name', async () => {
   const create = mock.method(account, 'create', async () => {})
   await assert.rejects(auth.registerWithEmail({
-    firstName: 'Test', lastName: ' ', email: 'test@example.com',
-    password: 'matching-password', confirmPassword: 'matching-password',
+    firstName: 'Test',
+    lastName: ' ',
+    email: 'test@example.com',
+    password: 'matching-password',
+    confirmPassword: 'matching-password',
   }), /nome e cognome/)
   assert.equal(create.mock.callCount(), 0)
   mock.method(account, 'createEmailPasswordSession', async () => {})
   mock.method(account, 'get', async () => ({ $id: 'member', labels: [] }))
   await auth.registerWithEmail({
-    firstName: ' Ada ', lastName: ' Lovelace ', email: 'test@example.com',
-    password: 'matching-password', confirmPassword: 'matching-password',
+    firstName: ' Ada ',
+    lastName: ' Lovelace ',
+    email: 'test@example.com',
+    password: 'matching-password',
+    confirmPassword: 'matching-password',
   })
   assert.equal(create.mock.calls[0].arguments[0].name, 'Ada Lovelace')
 })
 
-test('magic URL callback exchanges the Appwrite token for a session', async () => {
+it('magic URL callback exchanges the Appwrite token for a session', async () => {
   const createSession = mock.method(account, 'createSession', async () => {})
   mock.method(account, 'get', async () => ({ $id: 'magic-user', labels: [] }))
   await auth.signInWithMagicUrlToken('magic-user', 'one-time-secret')
@@ -62,66 +72,103 @@ test('magic URL callback exchanges the Appwrite token for a session', async () =
   assert.equal(auth.currentUser.value.$id, 'magic-user')
 })
 
-test('signup creates a session and derives admin only from server labels', async () => {
+it('signup creates a session and derives admin only from server labels', async () => {
   const create = mock.method(account, 'create', async () => {})
   const session = mock.method(account, 'createEmailPasswordSession', async () => {})
-  const get = mock.method(account, 'get', async () => ({ $id: 'member', labels: [], prefs: { role: 'admin' } }))
+  const get = mock.method(account, 'get', async () => ({
+    $id: 'member',
+    labels: [],
+    prefs: { role: 'admin' },
+  }))
   await auth.registerWithEmail({
-    firstName: 'Test', lastName: 'Person', email: 'test@example.com', password: 'matching-password', confirmPassword: 'matching-password',
+    firstName: 'Test',
+    lastName: 'Person',
+    email: 'test@example.com',
+    password: 'matching-password',
+    confirmPassword: 'matching-password',
   })
   assert.equal(create.mock.callCount(), 1)
   assert.equal(session.mock.callCount(), 1)
   assert.equal(auth.isLoggedIn.value, true)
   assert.equal(auth.isAdmin.value, false)
-  get.mock.mockImplementation(async () => ({ $id: 'admin', labels: ['admin'] }))
+  get.mock.mockImplementation(async () => ({
+    $id: 'admin',
+    labels: ['admin'],
+  }))
   await auth.refreshUser()
   assert.equal(auth.isAdmin.value, true)
 })
 
-test('unexpected auth failures are visible and never retain the previous user', async () => {
+it('unexpected auth failures are visible and never retain the previous user', async () => {
   mock.method(console, 'error', () => {})
-  mock.method(account, 'get', async () => { throw new Error('Connection unavailable') })
+  mock.method(account, 'get', async () => {
+    throw new Error('Connection unavailable')
+  })
   await auth.refreshUser()
   assert.equal(auth.isLoggedIn.value, false)
   assert.equal(auth.authError.value, 'Connection unavailable')
 })
 
-test('logout clears figures and a stale account response cannot restore access', async () => {
+it('logout clears figures and a stale account response cannot restore access', async () => {
   mock.method(account, 'get', async () => ({ $id: 'member', labels: [] }))
   await auth.refreshUser()
-  mock.method(tablesDB, 'listRows', async () => ({ rows: [{ $id: 'figure', nome: 'Test' }] }))
+  mock.method(tablesDB, 'listRows', async () => ({
+    rows: [
+      { $id: 'figure', nome: 'Test' },
+    ],
+  }))
   await catalog.refreshFigures()
   assert.equal(catalog.figures.value.length, 1)
   let resolve
-  account.get = () => new Promise(done => { resolve = done })
+  account.get = () => new Promise((done) => {
+    resolve = done
+  })
   const pending = auth.refreshUser()
   mock.method(account, 'deleteSession', async () => {})
   await auth.signOut()
-  resolve({ $id: 'member', labels: ['admin'] })
+  resolve({
+    $id: 'member',
+    labels: ['admin'],
+  })
   await pending
   assert.equal(auth.isLoggedIn.value, false)
   assert.equal(catalog.figures.value.length, 0)
 })
 
-test('switching directly between accounts clears the previous catalog and rejects its pending response', async () => {
+it('switching directly between accounts clears the previous catalog and rejects its pending response', async () => {
   const get = mock.method(account, 'get', async () => ({ $id: 'first', labels: [] }))
   await auth.refreshUser()
-  const list = mock.method(tablesDB, 'listRows', async () => ({ rows: [{ $id: 'old', nome: 'Old' }] }))
+  const list = mock.method(tablesDB, 'listRows', async () => ({
+    rows: [
+      { $id: 'old', nome: 'Old' },
+    ],
+  }))
   await catalog.refreshFigures()
   assert.equal(catalog.figures.value.length, 1)
   let resolve
-  list.mock.mockImplementation(() => new Promise(done => { resolve = done }))
+  list.mock.mockImplementation(() => new Promise((done) => {
+    resolve = done
+  }))
   const pending = catalog.refreshFigures()
   get.mock.mockImplementation(async () => ({ $id: 'second', labels: [] }))
   await auth.refreshUser()
-  resolve({ rows: [{ $id: 'first-only' }] })
+  resolve({
+    rows: [
+      { $id: 'first-only' },
+    ],
+  })
   await pending
   assert.equal(catalog.figures.value.length, 0)
 })
 
-test('full offline storage does not block sign-in after previous-account copies have been removed', async () => {
+it('full offline storage does not block sign-in after previous-account copies have been removed', async () => {
   const previousWindow = globalThis.window
-  let stored = JSON.stringify({ owner: 'previous', figures: [{ id: 'private' }] })
+  let stored = JSON.stringify({
+    owner: 'previous',
+    figures: [
+      { id: 'private' },
+    ],
+  })
   globalThis.window = {
     localStorage: {
       getItem: () => stored,
@@ -137,15 +184,23 @@ test('full offline storage does not block sign-in after previous-account copies 
     assert.equal(stored, null)
     assert.match(auth.authError.value, /archivio offline non disponibile/)
   } finally {
-    if (previousWindow === undefined) delete globalThis.window
+    if (previousWindow === undefined)
+      delete globalThis.window
     else globalThis.window = previousWindow
   }
 })
 
-test('figure listing paginates beyond 100 rows', async () => {
+it('figure listing paginates beyond 100 rows', async () => {
   const first = Array.from({ length: 100 }, (_, i) => ({ $id: `figure-${i}` }))
-  const pages = [first, [{ $id: 'last' }]]
-  const list = mock.method(tablesDB, 'listRows', async () => ({ rows: pages.shift() }))
+  const pages = [
+    first,
+    [
+      { $id: 'last' },
+    ],
+  ]
+  const list = mock.method(tablesDB, 'listRows', async () => ({
+    rows: pages.shift(),
+  }))
   const result = await listFigures()
   assert.equal(result.length, 101)
   assert.equal(result.at(-1).id, 'last')
@@ -154,23 +209,31 @@ test('figure listing paginates beyond 100 rows', async () => {
   assert.ok(list.mock.calls[1].arguments[0].queries.some(query => query.includes('cursorAfter')))
 })
 
-test('user management delegates listing and role changes to the Appwrite Function', async () => {
+it('user management delegates listing and role changes to the Appwrite Function', async () => {
   const calls = []
-  mock.method(functions, 'createExecution', async params => {
+  mock.method(functions, 'createExecution', async (params) => {
     calls.push(params)
     return {
       status: 'completed',
       responseStatusCode: 200,
       responseBody: JSON.stringify(JSON.parse(params.body).action === 'set-role'
-        ? { user: { $id: 'user-1', role: 'admin' } }
-        : { users: [{ $id: 'user-1', role: 'user' }] }),
+        ? {
+            user: { $id: 'user-1', role: 'admin' },
+          }
+        : {
+            users: [
+              { $id: 'user-1', role: 'user' },
+            ],
+          }),
     }
   })
 
   const result = await roles.listUsers()
   await roles.setUserRole('user-1', 'admin')
 
-  assert.deepEqual(result, [{ $id: 'user-1', role: 'user' }])
+  assert.deepEqual(result, [
+    { $id: 'user-1', role: 'user' },
+  ])
   assert.equal(calls.length, 2)
   assert.equal(calls[0].functionId, 'dance-user-management')
   assert.deepEqual(JSON.parse(calls[0].body), { action: 'list' })
@@ -179,7 +242,7 @@ test('user management delegates listing and role changes to the Appwrite Functio
   assert.equal(calls[0].async, false)
 })
 
-test('user management reports function errors to its caller', async () => {
+it('user management reports function errors to its caller', async () => {
   mock.method(functions, 'createExecution', async () => ({
     status: 'completed',
     responseStatusCode: 403,
@@ -189,36 +252,44 @@ test('user management reports function errors to its caller', async () => {
   await assert.rejects(roles.listUsers(), /Super admin required/)
 })
 
-test('role audit completion failure cannot be mistaken for a safely retryable rejected change', async () => {
+it('role audit completion failure cannot be mistaken for a safely retryable rejected change', async () => {
   mock.method(functions, 'createExecution', async () => ({
-    status: 'completed', responseStatusCode: 500,
-    responseBody: JSON.stringify({ error: 'Completion failed', auditPending: true, user: { $id: 'target', role: 'admin' } }),
+    status: 'completed',
+    responseStatusCode: 500,
+    responseBody: JSON.stringify({
+      error: 'Completion failed',
+      auditPending: true,
+      user: { $id: 'target', role: 'admin' },
+    }),
   }))
   await assert.rejects(roles.setUserRole('target', 'admin'), error => error.auditPending && /Non ripetere/.test(error.message))
 })
 
-test('practice API never supplies an owner and rejects malformed success responses', async () => {
+it('practice API never supplies an owner and rejects malformed success responses', async () => {
   const execute = mock.method(functions, 'createExecution', async () => ({
-    status: 'completed', responseStatusCode: 200,
+    status: 'completed',
+    responseStatusCode: 200,
     responseBody: JSON.stringify({ records: [], lists: [] }),
   }))
   assert.deepEqual(await practiceRequest('list'), { records: [], lists: [] })
   assert.deepEqual(JSON.parse(execute.mock.calls[0].arguments[0].body), { action: 'list', service: 'practice' })
   execute.mock.mockImplementation(async () => ({
-    status: 'completed', responseStatusCode: 200, responseBody: '{}',
+    status: 'completed',
+    responseStatusCode: 200,
+    responseBody: '{}',
   }))
   await assert.rejects(practiceRequest('save-figure', { figureId: '70' }), /non validi/)
   await assert.rejects(practiceRequest('list-favorites'), /non validi/)
   execute.mock.mockImplementation(async () => ({
-    status: 'completed', responseStatusCode: 200,
+    status: 'completed',
+    responseStatusCode: 200,
     responseBody: JSON.stringify({ figureId: '70', favorite: false }),
   }))
   await assert.rejects(practiceRequest('save-favorite', { figureId: '70', favorite: true }), /non validi/)
-  assert.deepEqual(await practiceRequest('save-favorite', { figureId: '70', favorite: false }),
-    { figureId: '70', favorite: false })
+  assert.deepEqual(await practiceRequest('save-favorite', { figureId: '70', favorite: false }), { figureId: '70', favorite: false })
 })
 
-test('analytics events write their type and omit empty figure targets', async () => {
+it('analytics events write their type and omit empty figure targets', async () => {
   const create = mock.method(tablesDB, 'createRow', async params => params)
   await recordAnalyticsEvent({
     eventType: ANALYTICS_EVENTS.DASHBOARD_NAV_CLICK,
@@ -246,7 +317,7 @@ test('analytics events write their type and omit empty figure targets', async ()
   assert.equal(create.mock.calls[2].arguments[0].data.figureId, 'figure-1')
 })
 
-test('analytics events are not written for anonymous users', async () => {
+it('analytics events are not written for anonymous users', async () => {
   const create = mock.method(tablesDB, 'createRow', async params => params)
   await recordAnalyticsEvent({
     eventType: ANALYTICS_EVENTS.FIGURE_CARD_CLICK,
@@ -255,47 +326,85 @@ test('analytics events are not written for anonymous users', async () => {
   assert.equal(create.mock.callCount(), 0)
 })
 
-test('new figures use the trusted audited backend, never browser-supplied creator identity', async () => {
-  const create = mock.method(tablesDB, 'createRow', async () => { throw new Error('Direct figure writes forbidden') })
+it('new figures use the trusted audited backend, never browser-supplied creator identity', async () => {
+  const create = mock.method(tablesDB, 'createRow', async () => {
+    throw new Error('Direct figure writes forbidden')
+  })
   const execute = mock.method(functions, 'createExecution', async () => ({
-    status: 'completed', responseStatusCode: 200, responseBody: JSON.stringify({ figure: { $id: 'new' } }),
+    status: 'completed',
+    responseStatusCode: 200,
+    responseBody: JSON.stringify({
+      figure: { $id: 'new' },
+    }),
   }))
-  await saveFigure({ data: { nome: 'Nuova' }, userId: 'user-1' })
+  await saveFigure({
+    data: { nome: 'Nuova' },
+    userId: 'user-1',
+  })
   assert.equal(create.mock.callCount(), 0)
-  assert.deepEqual(JSON.parse(execute.mock.calls[0].arguments[0].body), { service: 'figures', action: 'save', data: { nome: 'Nuova' } })
+  assert.deepEqual(JSON.parse(execute.mock.calls[0].arguments[0].body), {
+    service: 'figures',
+    action: 'save',
+    data: { nome: 'Nuova' },
+  })
 })
 
-test('media enforces the exact 50 MB limit and allowed extensions before upload', async () => {
+it('media enforces the exact 50 MB limit and allowed extensions before upload', async () => {
   const upload = mock.method(storage, 'createFile', async () => ({ $id: 'video' }))
   mock.method(functions, 'createExecution', async params => ({
-    status: 'completed', responseStatusCode: 200,
-    responseBody: JSON.stringify({ figure: { $id: 'new', ...JSON.parse(params.body), permissions: [] } }),
+    status: 'completed',
+    responseStatusCode: 200,
+    responseBody: JSON.stringify({
+      figure: {
+        $id: 'new',
+        ...JSON.parse(params.body),
+        permissions: [],
+      },
+    }),
   }))
-  for (const file of [{ name: 'video.webm', size: MAX_MEDIA_SIZE + 1 }, { name: 'video.exe', size: 10 }, { name: 'video.mp4', size: 0 }]) {
+  for (const file of [
+    { name: 'video.webm', size: MAX_MEDIA_SIZE + 1 },
+    { name: 'video.exe', size: 10 },
+    { name: 'video.mp4', size: 0 },
+  ]) {
     await assert.rejects(saveFigure({ data: {}, video: file }))
   }
   assert.equal(upload.mock.callCount(), 0)
-  const result = await saveFigure({ data: { nome: 'Test' }, video: { name: 'video.mp4', size: MAX_MEDIA_SIZE } })
+  const result = await saveFigure({
+    data: { nome: 'Test' },
+    video: { name: 'video.mp4', size: MAX_MEDIA_SIZE },
+  })
   assert.equal(result.data.videoFileId, 'video')
   assert.deepEqual(result.permissions, [])
 })
 
-test('definitively rejected audited writes remove uploaded files and preserve the original error', async () => {
+it('definitively rejected audited writes remove uploaded files and preserve the original error', async () => {
   mock.method(storage, 'createFile', async () => ({ $id: 'uploaded' }))
   const remove = mock.method(storage, 'deleteFile', async () => {})
   mock.method(functions, 'createExecution', async () => ({
-    status: 'completed', responseStatusCode: 400,
+    status: 'completed',
+    responseStatusCode: 400,
     responseBody: JSON.stringify({ error: 'Row rejected', outcome: 'rejected' }),
   }))
-  await assert.rejects(saveFigure({ id: 'existing', data: {}, image: { name: 'image.png', size: 10 } }), /Row rejected/)
+  await assert.rejects(saveFigure({
+    id: 'existing',
+    data: {},
+    image: { name: 'image.png', size: 10 },
+  }), /Row rejected/)
   assert.equal(remove.mock.callCount(), 1)
   assert.equal(remove.mock.calls[0].arguments[0].fileId, 'uploaded')
 })
 
-test('an uncertain function outcome never deletes media that a committed figure may reference', async () => {
+it('an uncertain function outcome never deletes media that a committed figure may reference', async () => {
   mock.method(storage, 'createFile', async () => ({ $id: 'possibly-used' }))
   const remove = mock.method(storage, 'deleteFile', async () => {})
-  mock.method(functions, 'createExecution', async () => { throw new Error('Network lost') })
-  await assert.rejects(saveFigure({ id: 'existing', data: {}, image: { name: 'image.png', size: 10 } }), /Esito incerto/)
+  mock.method(functions, 'createExecution', async () => {
+    throw new Error('Network lost')
+  })
+  await assert.rejects(saveFigure({
+    id: 'existing',
+    data: {},
+    image: { name: 'image.png', size: 10 },
+  }), /Esito incerto/)
   assert.equal(remove.mock.callCount(), 0)
 })
