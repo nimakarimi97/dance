@@ -41,3 +41,15 @@ test('loader retains accessible labels and compact/block call-site options', asy
   assert.match(html, /class="studio-loader-label visually-hidden">Caricamento del catalogo…/)
   assert.match(html, /class="balls"/)
 })
+
+test('a requested loader variant stays fixed instead of choosing randomly', async (t) => {
+  const random = t.mock.method(Math, 'random', () => {
+    throw new Error('random variant selection should not run')
+  })
+  const html = await renderToString(createSSRApp({
+    render: () => h(StudioLoader, { variant: 'rings', hideLabel: true }),
+  }))
+  assert.match(html, /class="rings"/)
+  assert.doesNotMatch(html, /class="(?:devices|coffee|balls)"/)
+  assert.equal(random.mock.calls.length, 0)
+})

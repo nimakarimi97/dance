@@ -5,7 +5,6 @@ import { registerI18n } from '@videojs/html/i18n'
 
 registerI18n('en', {
   dancePlayer: {
-    loading: 'Loading...',
     retry: 'Retry video', mediaError: 'This video could not be played. Retry or check the video format.',
     rateError: 'Playback speed could not be changed. Please retry.',
     fullscreenError: 'Fullscreen could not be opened. Please retry.',
@@ -14,7 +13,6 @@ registerI18n('en', {
 })
 registerI18n('it', {
   dancePlayer: {
-    loading: 'Caricamento...',
     retry: 'Riprova video', mediaError: 'Impossibile riprodurre il video. Riprova o verifica il formato del file.',
     rateError: 'Impossibile cambiare velocità. Riprova.',
     fullscreenError: 'Impossibile aprire lo schermo intero. Riprova.',
@@ -42,6 +40,7 @@ import '@videojs/html/ui/hotkey'
 import '@videojs/html/ui/status-announcer'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
 import StudioIcon from './StudioIcon.vue'
+import StudioLoader from './StudioLoader.vue'
 import { capturePoster } from '../lib/video-poster.js'
 
 const props = defineProps({
@@ -94,7 +93,7 @@ function mediaError() {
 
 function togglePlayback() {
   const video = media.value
-  if (video.paused) video.play().catch(() => {})
+  if (video.paused) video.play().catch(() => { })
   else video.pause()
 }
 
@@ -178,14 +177,14 @@ onBeforeUnmount(() => {
       <media-container ref="surface" class="player-surface" :class="{ 'window-fullscreen': windowFullscreen }"
         :aria-label="title" @keydown="onKeydown">
         <div class="video-stage" :style="{ aspectRatio }">
-          <video ref="media" :src="source" :poster="poster || undefined" :aria-label="title" playsinline preload="metadata"
-            @click="togglePlayback" @loadedmetadata="mediaReady" @error="mediaError" />
+          <video ref="media" :src="source" :poster="poster || undefined" :aria-label="title" playsinline
+            preload="metadata" @click="togglePlayback" @loadedmetadata="mediaReady" @error="mediaError" />
           <media-play-button v-if="state?.paused" class="big-play">
             <StudioIcon name="play" />
           </media-play-button>
-          <span v-if="state?.waiting && !error" class="loading-note" role="status">
-            <media-text token="dancePlayer.loading">Loading...</media-text>
-          </span>
+          <div v-if="state?.waiting && !error" class="video-loading-overlay">
+            <StudioLoader label="Caricamento video…" variant="rings" hide-label />
+          </div>
         </div>
         <div class="player-controls">
           <div class="timeline">
@@ -329,15 +328,18 @@ video {
   box-shadow: 0 8px 32px rgb(0 0 0 / 35%);
 }
 
-.loading-note {
+.video-loading-overlay {
   position: absolute;
-  bottom: 1rem;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 0.3rem 0.75rem;
-  border-radius: 1rem;
-  background: var(--player-surface);
-  font-size: 0.8rem;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 45%);
+  pointer-events: none;
+}
+
+.video-loading-overlay :deep(.studio-loader) {
+  min-height: 0;
+  padding: 0;
 }
 
 .player-controls {

@@ -12,14 +12,20 @@ From Uiverse.io by mobinkakei - https://uiverse.io/mobinkakei/grumpy-turtle-41
 MIT License, Copyright (c) mobinkakei (Mobeen)
 -->
 <script setup>
-defineProps({
+const props = defineProps({
   label: { type: String, default: 'Caricamento…' },
   compact: { type: Boolean, default: false },
   hideLabel: { type: Boolean, default: false },
   block: { type: Boolean, default: false },
+  variant: {
+    type: String,
+    default: '',
+    validator: value => !value || ['rings', 'devices', 'coffee', 'balls'].includes(value),
+  },
 })
 
-const variant = Math.floor(Math.random() * 4)
+const variants = ['rings', 'devices', 'coffee', 'balls']
+const variant = props.variant || variants[Math.floor(Math.random() * variants.length)]
 </script>
 
 <template>
@@ -27,16 +33,16 @@ const variant = Math.floor(Math.random() * 4)
     <span class="studio-loader-content">
       <span class="studio-loader-graphic" aria-hidden="true">
         <span class="studio-loader-stage">
-          <svg v-if="variant === 0" class="rings" width="240" height="240" viewBox="0 0 240 240">
+          <svg v-if="variant === 'rings'" class="rings" width="240" height="240" viewBox="0 0 240 240">
             <circle class="ring ring-a" cx="120" cy="120" r="105" fill="none" stroke="#000" stroke-width="20" stroke-dasharray="0 660" stroke-dashoffset="-330" stroke-linecap="round" />
             <circle class="ring ring-b" cx="120" cy="120" r="35" fill="none" stroke="#000" stroke-width="20" stroke-dasharray="0 220" stroke-dashoffset="-110" stroke-linecap="round" />
             <circle class="ring ring-c" cx="85" cy="120" r="70" fill="none" stroke="#000" stroke-width="20" stroke-dasharray="0 440" stroke-linecap="round" />
             <circle class="ring ring-d" cx="155" cy="120" r="70" fill="none" stroke="#000" stroke-width="20" stroke-dasharray="0 440" stroke-linecap="round" />
           </svg>
-          <span v-else-if="variant === 1" class="devices">
+          <span v-else-if="variant === 'devices'" class="devices">
             <span class="device" /><span class="device" /><span class="device" />
           </span>
-          <span v-else-if="variant === 2" class="coffee">
+          <span v-else-if="variant === 'coffee'" class="coffee">
             <span class="cup">
               <span class="cup-handle" />
               <span class="smoke one" /><span class="smoke two" /><span class="smoke three" />
