@@ -6,7 +6,7 @@ function getRole(user) {
   return 'user'
 }
 
-function toPublicUser(user) {
+function toPublicUser(user, providers = new Map()) {
   return {
     $id: user.$id,
     userId: user.$id,
@@ -15,6 +15,27 @@ function toPublicUser(user) {
     labels: user.labels ?? [],
     role: getRole(user),
     registration: user.registration ?? null,
+    providers: [...(providers.get(user.$id) ?? [])],
+  }
+}
+
+async function listUserProviders(api) {
+  const providers = new Map()
+  let cursor
+
+  while (true) {
+    const page = await api.listIdentitiesPage(cursor)
+    if (!Array.isArray(page.identities)) throw new Error('Appwrite returned an invalid identity page.')
+    for (const identity of page.identities) {
+      if (!identity.userId || !identity.provider) continue
+      if (!providers.has(identity.userId)) providers.set(identity.userId, new Set())
+      providers.get(identity.userId).add(identity.provider)
+    }
+    if (page.identities.length < 100) return providers
+
+    const nextCursor = page.identities.at(-1)?.$id
+    if (!nextCursor || nextCursor === cursor) throw new Error('Appwrite identity pagination did not advance.')
+    cursor = nextCursor
   }
 }
 
@@ -80,8 +101,8 @@ export function createUserManagementHandler(api) {
         })
       }
       if (action === 'list') {
-        const users = await listAllUsers(api)
-        return res.json({ users: users.map(toPublicUser), total: users.length })
+        const [users, providers] = await Promise.all([listAllUsers(api), listUserProviders(api)])
+        return res.json({ users: users.map(user => toPublicUser(user, providers)), total: users.length })
       }
 
       if (action !== 'set-role' || typeof userId !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/.test(userId) || !['user', 'admin', 'superadmin'].includes(role)) {

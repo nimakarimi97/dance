@@ -79,6 +79,7 @@ onMounted(load)
           <th scope="col">Nome</th>
           <th scope="col">Email</th>
           <th scope="col">Ruolo</th>
+          <th scope="col">Accesso</th>
           <th scope="col">Figure aggiunte</th>
           <th scope="col"><span class="visually-hidden">Azioni</span></th>
         </tr>
@@ -92,6 +93,11 @@ onMounted(load)
           <td>{{ user.email || '—' }}</td>
           <td><span class="role-badge" :class="`role-${user.role}`">{{ user.role === 'superadmin' ? 'Super admin' :
             user.role === 'admin' ? 'Admin' : 'Utente' }}</span></td>
+          <td class="provider-cell">
+            <span v-if="user.providers?.includes('google')" class="google-badge" role="img"
+              aria-label="Accesso con Google" title="Accesso con Google">G</span>
+            <span v-else class="provider-none" aria-label="Email e password">—</span>
+          </td>
           <td>{{ user.figures }}</td>
           <td>
             <button v-if="isSuperAdmin && user.role !== 'admin' && user.role !== 'superadmin'" type="button"
@@ -103,7 +109,7 @@ onMounted(load)
           </td>
         </tr>
         <tr v-if="!rows.length">
-          <td colspan="5">Nessun utente registrato.</td>
+          <td colspan="6">Nessun utente registrato.</td>
         </tr>
       </tbody>
     </table>
@@ -214,6 +220,29 @@ tbody tr:hover {
   cursor: wait;
 }
 
+.provider-cell {
+  white-space: nowrap;
+}
+
+.google-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  border: 1px solid var(--studio-line);
+  border-radius: 50%;
+  background: #fff;
+  color: #4285f4;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.provider-none {
+  color: var(--studio-muted);
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -235,6 +264,11 @@ tbody tr:hover {
 
   th:nth-child(2),
   td:nth-child(2) {
+    display: none;
+  }
+
+  th:nth-child(4),
+  td:nth-child(4) {
     display: none;
   }
 

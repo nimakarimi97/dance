@@ -37,6 +37,7 @@ test('user listing requires a super admin and paginates every Appwrite user', as
       cursors.push(cursor)
       return { users: pages.shift() }
     },
+    async listIdentitiesPage() { return { identities: [] } },
   })
   const call = makeContext({ action: 'list' })
 
@@ -47,6 +48,35 @@ test('user listing requires a super admin and paginates every Appwrite user', as
   assert.equal(call.response.payload.users.at(-1).role, 'admin')
   assert.equal(call.response.payload.total, 101)
   assert.deepEqual(cursors, [undefined, 'user-99'])
+})
+
+test('user listing reports the sign-in providers each user has used', async () => {
+  const identityPages = [
+    Array.from({ length: 100 }, (_, index) => ({ $id: `identity-${index}`, userId: `user-${index}`, provider: 'email' })),
+    [
+      { $id: 'identity-99', userId: 'google-user', provider: 'google' },
+      { $id: 'identity-100', userId: 'google-user', provider: 'email' },
+    ],
+  ]
+  const identityCursors = []
+  const handler = createUserManagementHandler({
+    async getUser() { return { $id: 'admin-1', labels: ['superadmin'] } },
+    async listUsersPage() {
+      return { users: [{ $id: 'google-user', name: 'G User', email: 'g@example.com', labels: [] }, { $id: 'plain-user', labels: [] }] }
+    },
+    async listIdentitiesPage(cursor) {
+      identityCursors.push(cursor)
+      return { identities: identityPages.shift() }
+    },
+  })
+  const call = makeContext({ action: 'list' })
+
+  await handler(call.context)
+
+  const [googleUser, plainUser] = call.response.payload.users
+  assert.deepEqual(googleUser.providers, ['google', 'email'])
+  assert.deepEqual(plainUser.providers, [])
+  assert.deepEqual(identityCursors, [undefined, 'identity-99'])
 })
 
 test('non-super-admins cannot list users or change labels', async () => {
