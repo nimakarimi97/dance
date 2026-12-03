@@ -30,8 +30,13 @@ function createUsersApi(runtimeKey) {
     listUsersPage: cursor => users.list({
       queries: [Query.orderAsc('$id'), Query.limit(100), ...(cursor ? [Query.cursorAfter(cursor)] : [])],
     }),
-    listIdentitiesPage: cursor => users.listIdentities({
-      queries: [Query.orderAsc('$id'), Query.limit(100), ...(cursor ? [Query.cursorAfter(cursor)] : [])],
+    listGoogleIdentitiesPage: cursor => users.listIdentities({
+      queries: [
+        Query.equal('provider', ['google']),
+        Query.orderAsc('$id'),
+        Query.limit(100),
+        ...(cursor ? [Query.cursorAfter(cursor)] : []),
+      ],
     }),
     updateLabels: (userId, labels) => users.updateLabels({ userId, labels }),
   }

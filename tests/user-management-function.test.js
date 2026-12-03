@@ -37,7 +37,7 @@ test('user listing requires a super admin and paginates every Appwrite user', as
       cursors.push(cursor)
       return { users: pages.shift() }
     },
-    async listIdentitiesPage() { return { identities: [] } },
+    async listGoogleIdentitiesPage() { return { identities: [] } },
   })
   const call = makeContext({ action: 'list' })
 
@@ -52,10 +52,10 @@ test('user listing requires a super admin and paginates every Appwrite user', as
 
 test('user listing reports the sign-in providers each user has used', async () => {
   const identityPages = [
-    Array.from({ length: 100 }, (_, index) => ({ $id: `identity-${index}`, userId: `user-${index}`, provider: 'email' })),
+    Array.from({ length: 100 }, (_, index) => ({ $id: `identity-${index}`, userId: `user-${index}`, provider: 'google' })),
     [
-      { $id: 'identity-99', userId: 'google-user', provider: 'google' },
-      { $id: 'identity-100', userId: 'google-user', provider: 'email' },
+      { $id: 'identity-100', userId: 'google-user', provider: 'google' },
+      { $id: 'identity-101', userId: 'other-user', provider: 'email' },
     ],
   ]
   const identityCursors = []
@@ -64,7 +64,7 @@ test('user listing reports the sign-in providers each user has used', async () =
     async listUsersPage() {
       return { users: [{ $id: 'google-user', name: 'G User', email: 'g@example.com', labels: [] }, { $id: 'plain-user', labels: [] }] }
     },
-    async listIdentitiesPage(cursor) {
+    async listGoogleIdentitiesPage(cursor) {
       identityCursors.push(cursor)
       return { identities: identityPages.shift() }
     },
@@ -74,7 +74,7 @@ test('user listing reports the sign-in providers each user has used', async () =
   await handler(call.context)
 
   const [googleUser, plainUser] = call.response.payload.users
-  assert.deepEqual(googleUser.providers, ['google', 'email'])
+  assert.deepEqual(googleUser.providers, ['google'])
   assert.deepEqual(plainUser.providers, [])
   assert.deepEqual(identityCursors, [undefined, 'identity-99'])
 })

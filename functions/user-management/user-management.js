@@ -24,12 +24,12 @@ async function listUserProviders(api) {
   let cursor
 
   while (true) {
-    const page = await api.listIdentitiesPage(cursor)
+    const page = await api.listGoogleIdentitiesPage(cursor)
     if (!Array.isArray(page.identities)) throw new Error('Appwrite returned an invalid identity page.')
     for (const identity of page.identities) {
-      if (!identity.userId || !identity.provider) continue
+      if (!identity.userId || identity.provider !== 'google') continue
       if (!providers.has(identity.userId)) providers.set(identity.userId, new Set())
-      providers.get(identity.userId).add(identity.provider)
+      providers.get(identity.userId).add('google')
     }
     if (page.identities.length < 100) return providers
 
