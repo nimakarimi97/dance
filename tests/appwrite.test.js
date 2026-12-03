@@ -13,6 +13,7 @@ const server = await createServer({
 const { account, functions, storage, tablesDB } = await server.ssrLoadModule('/src/lib/appwrite.js')
 const auth = await server.ssrLoadModule('/src/lib/auth.js')
 const {
+  listAnalyticsEvents,
   listFigures,
   recordAnalyticsEvent,
   recordFigureView,
@@ -107,6 +108,22 @@ it('unexpected auth failures are visible and never retain the previous user', as
   await auth.refreshUser()
   assert.equal(auth.isLoggedIn.value, false)
   assert.equal(auth.authError.value, 'Connection unavailable')
+})
+
+it('admin analytics events exclude the test account rows', async () => {
+  mock.method(tablesDB, 'listRows', async () => ({
+    rows: [
+      { $id: 'a', userId: 'member', eventType: 'page_view' },
+      { $id: 'b', userId: '6afee14e0030a436b677', eventType: 'page_view' },
+      {
+        $id: 'c',
+        userId: '6afee14e0030a436b677',
+        eventType: 'figure_view',
+        figureId: 'bachata-cucaracha',
+      },
+    ],
+  }))
+  assert.deepEqual((await listAnalyticsEvents()).map(event => event.$id), ['a'])
 })
 
 it('logout clears figures and a stale account response cannot restore access', async () => {

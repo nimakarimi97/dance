@@ -1,3 +1,4 @@
+import { EXCLUDED_ANALYTICS_USER_IDS } from '../../shared/analytics-exclusions.js'
 import { FIGURE_FIELDS, FigureValidationError, normalizeFigureData, validateFigureRows, validFigureId } from '../../shared/figure-schema.js'
 
 function snapshot(figure) {
@@ -5,9 +6,6 @@ function snapshot(figure) {
     ? Object.fromEntries(FIGURE_FIELDS.filter(field => Object.hasOwn(figure, field)).map(field => [field, figure[field]]))
     : null
 }
-
-// Test accounts whose activity is hidden from the admin "top users" statistics.
-const EXCLUDED_STATS_USER_IDS = new Set(['6afee14e0030a436b677'])
 
 function mostFrequent(counts) {
   return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'it'))[0]?.[0] ?? null
@@ -24,7 +22,7 @@ async function summarizeUserActivity(api) {
   for (const event of events) {
     const userId = event.userId
     const eventType = event.eventType || 'figure_view'
-    if (!userId || EXCLUDED_STATS_USER_IDS.has(userId) || !(eventType === 'page_view' || eventType === 'figure_view' || eventType.endsWith('_click')))
+    if (!userId || EXCLUDED_ANALYTICS_USER_IDS.has(userId) || !(eventType === 'page_view' || eventType === 'figure_view' || eventType.endsWith('_click')))
       continue
     let activity = activityByUser.get(userId)
     if (!activity) {

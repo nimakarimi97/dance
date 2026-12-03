@@ -86,6 +86,7 @@ functions/figure-management/figure-management.js
 functions/practice/main.js
 functions/practice/practice.js
 functions/practice/store.js
+shared/analytics-exclusions.js
 shared/figure-schema.js
 ```
 

@@ -1,4 +1,5 @@
 import { ID, Query } from 'appwrite'
+import { EXCLUDED_ANALYTICS_USER_IDS } from '../../shared/analytics-exclusions.js'
 import { isFeatureEnabled } from '../config/features.js'
 import { saveAdminFigure } from './admin-api.js'
 import { ANALYTICS_EVENTS } from './analytics.js'
@@ -87,7 +88,7 @@ export async function listAnalyticsEvents() {
     })
     events.push(...page.rows)
   } while (page.rows.length === 100)
-  return events
+  return events.filter(event => !EXCLUDED_ANALYTICS_USER_IDS.has(event.userId))
 }
 
 export const MAX_MEDIA_SIZE = 50_000_000
