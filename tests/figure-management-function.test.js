@@ -206,6 +206,26 @@ test('admin usage statistics return named aggregates without emails or private f
   assert.doesNotMatch(JSON.stringify(result), /private@example.com|notes/)
 })
 
+test('admin usage statistics hide the excluded test account', async () => {
+  const f = fixture({
+    async listUsageRows() {
+      return [
+        { userId: 'member', eventType: 'page_view', eventTarget: 'dashboard' },
+        { userId: '6afee14e0030a436b677', eventType: 'page_view', eventTarget: 'dashboard' },
+        { userId: '6afee14e0030a436b677', eventType: 'figure_view', figureId: 'bachata-cucaracha' },
+      ]
+    },
+    async listUsers() {
+      return [
+        { userId: 'member', name: 'Ada Lovelace' },
+        { userId: '6afee14e0030a436b677', name: 'test account' },
+      ]
+    },
+  })
+  const result = await f.run({ action: 'usageStats' })
+  assert.deepEqual(result.payload.users.map(user => user.userId), ['member'])
+})
+
 test('favorite statistics are aggregated and usage data is blocked without fresh admin labels', async () => {
   const favorites = fixture({
     async listFavoriteFigureIds() {

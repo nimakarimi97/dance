@@ -4,6 +4,9 @@ const snapshot = figure => figure
   ? Object.fromEntries(FIGURE_FIELDS.filter(field => Object.hasOwn(figure, field)).map(field => [field, figure[field]]))
   : null
 
+// Test accounts whose activity is hidden from the admin "top users" statistics.
+const EXCLUDED_STATS_USER_IDS = new Set(['6afee14e0030a436b677'])
+
 function mostFrequent(counts) {
   return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'it'))[0]?.[0] ?? null
 }
@@ -16,7 +19,7 @@ async function summarizeUserActivity(api) {
   for (const event of events) {
     const userId = event.userId
     const eventType = event.eventType || 'figure_view'
-    if (!userId || !(eventType === 'page_view' || eventType === 'figure_view' || eventType.endsWith('_click'))) continue
+    if (!userId || EXCLUDED_STATS_USER_IDS.has(userId) || !(eventType === 'page_view' || eventType === 'figure_view' || eventType.endsWith('_click'))) continue
     let activity = activityByUser.get(userId)
     if (!activity) {
       activity = { pageViews: 0, figureViews: 0, clicks: 0, areas: new Map(), viewedFigures: new Map(), clickedTargets: new Map() }
