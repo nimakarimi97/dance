@@ -30,3 +30,7 @@ rtk discover          # Find missed rtk opportunities
 rtk bypass <cmd>      # Run raw (no filtering) but track usage
 ```
 <!-- /rtk-instructions -->
+
+## Appwrite function changes
+
+When changing an Appwrite function, tell the user that the function must be redeployed for the changes to take effect. Do not build or deploy it until the user explicitly confirms. After confirmation, build and deploy the affected function yourself using the available Appwrite deployment workflow, then report the result.
