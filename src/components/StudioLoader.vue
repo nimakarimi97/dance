@@ -3,11 +3,12 @@ defineProps({
   label: { type: String, default: 'Caricamento…' },
   compact: { type: Boolean, default: false },
   hideLabel: { type: Boolean, default: false },
+  block: { type: Boolean, default: false },
 })
 </script>
 
 <template>
-  <div class="studio-loader" :class="{ compact }" role="status" aria-live="polite" aria-busy="true">
+  <div class="studio-loader" :class="{ compact, block }" role="status" aria-live="polite" aria-busy="true">
     <span class="studio-loader-bars" aria-hidden="true"><i /><i /><i /><i /><i /></span>
     <span class="studio-loader-label" :class="{ 'visually-hidden': hideLabel }">{{ label }}</span>
   </div>
@@ -26,6 +27,17 @@ defineProps({
 .studio-loader.compact {
   padding: 0;
   font-size: 0.875rem;
+}
+
+.studio-loader.block {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-height: var(--loader-min-height, 16rem);
+  padding: 2rem 0;
+  font-size: 0.95rem;
 }
 
 .studio-loader-bars {

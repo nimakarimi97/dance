@@ -303,7 +303,7 @@ onMounted(load)
       {{ error }}
       <button type="button" class="retry-button" @click="load">Riprova</button>
     </p>
-    <StudioLoader v-else-if="loading" label="Caricamento delle attività…" />
+    <StudioLoader v-else-if="loading" block label="Caricamento delle attività…" />
     <template v-else>
       <div class="period-control" role="group" aria-label="Periodo delle statistiche">
         <span class="period-label">Periodo</span>

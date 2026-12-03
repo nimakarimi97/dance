@@ -114,7 +114,7 @@ async function clearUnavailable(id) {
         <StudioIcon name="download" />Copie offline
       </RouterLink>
     </header>
-    <StudioLoader v-if="loading" label="Caricamento della tua pratica…" hide-label />
+    <StudioLoader v-if="loading" block label="Caricamento della tua pratica…" hide-label />
     <p v-if="error" role="alert">{{ error }}</p>
     <button v-if="error" type="button" class="btn" :disabled="loading || !isOnline" @click="load">Riprova</button>
     <p v-if="message" role="status">{{ message }}</p>

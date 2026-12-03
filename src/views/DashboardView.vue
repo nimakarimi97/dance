@@ -350,6 +350,13 @@ async function signOutUser() {
   align-content: start;
   gap: 1rem;
   min-width: 0;
+  min-height: calc(100vh - 6rem);
+}
+
+.workspace-main > section,
+.workspace-main > .overview-grid,
+.workspace-main > .metrics {
+  min-height: 12rem;
 }
 
 .workspace-header {

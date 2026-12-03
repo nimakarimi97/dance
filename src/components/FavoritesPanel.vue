@@ -16,10 +16,10 @@ const favorites = computed(() => props.figures.filter(figure => favoriteIds.valu
 <template>
   <section class="favorites-panel" aria-labelledby="favorites-title">
     <h2 id="favorites-title"><StudioIcon name="bookmark" /> I tuoi preferiti</h2>
-    <StudioLoader v-if="loading" label="Caricamento dei preferiti…" hide-label />
+    <StudioLoader v-if="loading" block label="Caricamento dei preferiti…" hide-label />
     <p v-if="error" role="alert">{{ error }}</p>
     <button v-if="error" class="btn" type="button" :disabled="loading || !isOnline" @click="load(true)">Riprova</button>
-    <StudioLoader v-if="!loading && !error && catalogLoading" label="Caricamento catalogo…" hide-label />
+    <StudioLoader v-if="!loading && !error && catalogLoading" block label="Caricamento catalogo…" hide-label />
     <p v-else-if="!loading && !error && catalogError" role="alert">Catalogo non disponibile: {{ catalogError }}</p>
     <ul v-else-if="!loading && !error && favorites.length">
       <li v-for="figure in favorites" :key="figure.id">

@@ -7,6 +7,7 @@ import { ANALYTICS_EVENTS } from '../lib/analytics.js'
 import { recordAnalyticsEvent } from '../lib/figures.js'
 import { figureLocation } from '../lib/route-locations.js'
 import StudioIcon from './StudioIcon.vue'
+import StudioLoader from './StudioLoader.vue'
 import FavoriteToggle from './FavoriteToggle.vue'
 import { usePersonalCatalog } from '../lib/personal-catalog.js'
 import { isOnline } from '../lib/online.js'
@@ -172,9 +173,7 @@ function confirmDelete(figure) {
       <button type="button" class="btn" :disabled="personalLoading || !isOnline" @click="loadPersonal(true)">Riprova</button>
     </div>
     <p v-if="personalRequired && personalLoading" class="personal-feedback" role="status">Caricamento delle tue figure…</p>
-    <div v-if="loading" class="catalog-loading" aria-hidden="true">
-      <div v-for="n in 4" :key="n" class="loading-row skeleton" />
-    </div>
+    <StudioLoader v-if="loading" block label="Caricamento del catalogo…" hide-label />
     <div v-else-if="error" class="catalog-state" role="alert">
       <StudioIcon name="library" />
       <h3>Il catalogo non è disponibile</h3>
@@ -642,16 +641,6 @@ function confirmDelete(figure) {
   font-size: 0.9rem;
 }
 
-.catalog-loading {
-  display: grid;
-  gap: 0.75rem;
-  padding: 1.5rem;
-}
-
-.loading-row {
-  height: 3.5rem;
-  border-radius: 8px;
-}
 
 @media (max-width: 1100px) {
   .date-column {
