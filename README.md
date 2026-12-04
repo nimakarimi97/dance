@@ -54,6 +54,18 @@ Il player delle figure usa Video.js 10 (`@videojs/html`) per i video privati car
 
 I media privati vengono caricati con richieste SDK autenticate e visualizzati con URL Blob temporanei, revocati quando si lascia la pagina o si esce dall'account. Questo funziona anche con cookie di terze parti bloccati, ma richiede il download completo del file prima della riproduzione. Un video YouTube rimane soggetto alla visibilità impostata su YouTube: per media realmente privati usa il bucket Appwrite. I file MOV dipendono dai codec supportati dal browser; MP4/WebM sono preferibili.
 
+### Migrazione file da Appwrite Storage a Cloudflare R2
+
+Copia una tantum di tutti i file del bucket Appwrite in R2 (vedi issue #10). Le credenziali restano nelle variabili d'ambiente, non nel repository:
+
+```bash
+APPWRITE_REGION=... APPWRITE_PROJECT_ID=... APPWRITE_API_KEY=... APPWRITE_BUCKET_ID=... \
+R2_ACCOUNT_ID=... R2_ACCESS_KEY_ID=... R2_SECRET_ACCESS_KEY=... R2_BUCKET_NAME=... \
+node scripts/migrate-storage-to-r2.mjs --dry-run   # poi senza --dry-run
+```
+
+Gli errori vengono scritti in `migration-failures.json` (sovrascrivibile con `MIGRATION_FAILURE_LOG`). Lo script salta gli oggetti già presenti con la stessa dimensione, quindi può essere rieseguito.
+
 ## Deploy automatico (GitHub Actions)
 
 Il workflow [.github/workflows/deploy.yml](.github/workflows/deploy.yml) builda e pubblica il sito a ogni push su `main`.
