@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { webAnalytics } from '../lib/appwrite.js'
 import { authError, isLoggedIn, refreshUser, signInWithMagicUrlToken } from '../lib/auth.js'
 
 const route = useRoute()
@@ -33,8 +34,11 @@ onMounted(async () => {
       await refreshUser()
     }
 
-    if (isLoggedIn.value)
+    if (isLoggedIn.value) {
+      if (!hasToken)
+        webAnalytics.track('sign_in_completed', { method: 'google' })
       return router.replace(redirect)
+    }
     throw new Error(authError.value || 'Sessione Appwrite non disponibile dopo l’accesso. Riprova.')
   } catch (cause) {
     status.value = 'error'

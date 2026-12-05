@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { it } from 'vitest'
+import { it } from 'node:test'
 import { createFigureManagementHandler } from '../functions/figure-management/figure-management.js'
 import { normalizeFigureData, validateFigureRows } from '../shared/figure-schema.js'
 

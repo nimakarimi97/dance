@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { it } from 'vitest'
+import { it } from 'node:test'
 import { createUserManagementHandler } from '../functions/user-management/user-management.js'
 
 function makeContext(body, { actorId = 'admin-1', method = 'POST' } = {}) {

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { it } from 'vitest'
+import { it } from 'node:test'
 import { effectScope, shallowRef } from 'vue'
 import { createPersonalCatalog } from '../src/lib/personal-state.js'
 

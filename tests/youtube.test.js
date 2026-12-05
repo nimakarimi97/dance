@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { it } from 'vitest'
+import { it } from 'node:test'
 import { parseYoutubeId } from '../src/lib/youtube.js'
 
 it('youtube parser accepts a bare 11-character id and common link shapes', () => {

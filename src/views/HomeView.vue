@@ -136,8 +136,6 @@ function release(event) {
 
 function trackDanceClick(danceId) {
   const userId = currentUser.value?.$id
-  if (!userId)
-    return
   recordAnalyticsEvent({
     eventType: ANALYTICS_EVENTS.DANCE_CARD_CLICK,
     eventTarget: danceId,

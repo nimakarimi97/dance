@@ -72,8 +72,6 @@ function styleName(id) {
 
 function trackFigureClick(figureId) {
   const userId = currentUser.value?.$id
-  if (!userId)
-    return
   recordAnalyticsEvent({
     eventType: ANALYTICS_EVENTS.FIGURE_CARD_CLICK,
     figureId,

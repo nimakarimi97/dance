@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { it } from 'vitest'
+import { it } from 'node:test'
 import { sortByNewestSaved } from '../src/lib/sorting.js'
 
 it('sortByNewestSaved puts the latest update first and uses ID for ties or missing dates', () => {

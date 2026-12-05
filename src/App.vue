@@ -102,8 +102,6 @@ function focusMain() {
 
 function trackNavigation(target) {
   const userId = currentUser.value?.$id
-  if (!userId)
-    return
   recordAnalyticsEvent({
     eventType: ANALYTICS_EVENTS.APP_NAV_CLICK,
     eventTarget: target,

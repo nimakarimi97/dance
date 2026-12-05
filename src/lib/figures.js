@@ -3,7 +3,7 @@ import { EXCLUDED_ANALYTICS_USER_IDS } from '../../shared/analytics-exclusions.j
 import { isFeatureEnabled } from '../config/features.js'
 import { saveAdminFigure } from './admin-api.js'
 import { ANALYTICS_EVENTS } from './analytics.js'
-import { appwriteConfig, client, storage, tablesDB } from './appwrite.js'
+import { appwriteConfig, client, storage, tablesDB, webAnalytics } from './appwrite.js'
 
 function table() {
   return {
@@ -50,7 +50,19 @@ export async function recordFigureView(figureId, userId) {
 }
 
 export async function recordAnalyticsEvent({ eventType, userId, figureId, eventTarget }) {
-  if (!userId || !isFeatureEnabled('analytics'))
+  if (!isFeatureEnabled('analytics'))
+    return
+  if (eventType !== ANALYTICS_EVENTS.PAGE_VIEW) {
+    webAnalytics.track(eventType, {
+      ...(figureId
+        ? { figureId }
+        : {}),
+      ...(eventTarget && !eventType.startsWith('admin_role_')
+        ? { target: eventTarget }
+        : {}),
+    })
+  }
+  if (!userId)
     return
   const data = { eventType, userId }
   if (figureId)

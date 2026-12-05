@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { it } from 'vitest'
+import { it } from 'node:test'
 import { initializeTheme, isDarkMode, resolveTheme, THEME_KEY, themeError } from '../src/lib/theme.js'
 
 function environment(saved = null, dark = false) {

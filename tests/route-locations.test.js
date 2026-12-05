@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { it } from 'vitest'
+import { it } from 'node:test'
 import { catalogOptions, filterCatalog } from '../src/lib/catalog.js'
 import { browsingQuery, catalogLocation, figureLocation, figureSlug, legacyFigureSlug } from '../src/lib/route-locations.js'
 

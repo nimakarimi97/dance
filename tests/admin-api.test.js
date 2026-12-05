@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
+import { after, afterEach, it, mock } from 'node:test'
 import { createServer } from 'vite'
-import { after, afterEach, it, mock } from 'vitest'
 
 const server = await createServer({
   configFile: false,

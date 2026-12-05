@@ -10,5 +10,6 @@ export default antfu({
       { allowSingleLine: true },
     ],
     'jsdoc/require-property-description': 'off',
+    'test/no-import-node-test': 'off',
   },
 })

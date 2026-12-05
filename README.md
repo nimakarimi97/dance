@@ -9,7 +9,8 @@ pnpm install
 pnpm dev
 ```
 
-Verifica: `pnpm test` per i test di regressione, `pnpm build` per la build di produzione.
+Verifica: `pnpm test` per i test di regressione con il runner nativo `node:test` (senza Vitest),
+`pnpm build` per la build di produzione.
 
 ## Appwrite e accesso
 
@@ -36,9 +37,32 @@ La configurazione pubblica predefinita punta al progetto `dance-salsa-bachata` n
 
 ### Analytics
 
+Appwrite Analytics usa la property Web `dance-web` nel progetto `dance-salsa-bachata`, abilitata
+solo per `https://dance.nimakarimi.me`, con identificazione degli utenti autenticati. Il dominio
+e `localhost` sono piattaforme Web registrate; il tracker esclude lo sviluppo locale dalla property
+di produzione. Configurazione pubblica: `VITE_APPWRITE_ANALYTICS_PROPERTY_ID` e
+`VITE_APPWRITE_ANALYTICS_ORIGIN`. `VITE_FEATURE_ANALYTICS=false` disattiva questo tracker
+e la telemetria della tabella; non disattiva Simple Analytics, che rimane separato.
+
+Il Web SDK installato registra pageview SPA, sorgenti/referrer, campagne UTM, località approssimative,
+browser/dispositivo, scroll, engagement, link esterni e download. Le modifiche ai soli filtri/query
+non aggiungono pageview duplicate. Gli eventi prodotto includono click anche ospiti, login email/Google/link,
+registrazione, logout, preferiti, salvataggi/liste pratica, condivisioni, filtri catalogo, installazione
+PWA e operazioni admin. Niente testo delle ricerche, note, credenziali o snapshot delle modifiche:
+i props sono consentiti esplicitamente, i referrer/link perdono query e fragment e le URL pagina
+mantengono solo i parametri UTM. DNT e GPC sono rispettati; niente aggiramento di blocchi o browser automatici.
+
+La property è provisionata via MCP e l'ingestione dall'origin di produzione è stata verificata con
+un evento tecnico non interattivo `analytics_setup_verified`, non una visita fittizia.
+**Pubblicare il frontend aggiornato per iniziare la raccolta reale.** Non servono nuove Function,
+chiavi API o redeploy backend. Console: **Analytics → Salsa & Bachata Web**.
+Free: una property, 50.000 eventi/mese per organizzazione, 30 giorni leggibili nei report;
+Appwrite elimina gli eventi dopo 180 giorni. Il limite include scroll ed engagement: al raggiungimento
+la raccolta si ferma fino al ciclo successivo. Non sono stati modificati piano o budget.
+
 La tabella `figure_views` registra eventi solo per utenti autenticati. Mantieni i permessi di creazione per `users` e di lettura per `label:admin` e `label:superadmin`; le righe non sono leggibili dagli utenti normali. Le colonne sono `figureId` (varchar 36, facoltativa), `userId` (varchar 36, obbligatoria), `eventType` (enum facoltativo, default `figure_view`) e `eventTarget` (varchar 255, facoltativa).
 
-Gli eventi includono visite alle pagine dell'app, aperture delle pagine figura, click sulle schede di danza/figura e sulla navigazione, oltre alle azioni admin riuscite (creazione/modifica figure e cambio ruolo). I record storici senza `eventType` continuano a contare come aperture figura. I click anonimi e gli avvii dei video YouTube esterni non vengono conteggiati.
+Gli eventi includono visite alle pagine dell'app, aperture delle pagine figura, click sulle schede di danza/figura e sulla navigazione, oltre alle azioni admin riuscite (creazione/modifica figure e cambio ruolo). I record storici senza `eventType` continuano a contare come aperture figura. I click anonimi non vengono salvati in questa tabella; gli avvii dei video YouTube esterni non vengono conteggiati.
 
 Questi eventi browser sono telemetria, non una fonte attendibile per audit o autorizzazione. L'audit delle modifiche amministrative è scritto solo dal backend nella tabella dedicata.
 

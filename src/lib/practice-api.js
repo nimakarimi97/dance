@@ -1,4 +1,4 @@
-import { appwriteConfig, functions } from './appwrite.js'
+import { appwriteConfig, functions, webAnalytics } from './appwrite.js'
 
 export async function practiceRequest(action, data = {}) {
   let execution
@@ -36,5 +36,14 @@ export async function practiceRequest(action, data = {}) {
             : action === 'delete-list' && result.deleted === data.id
   if (!valid)
     throw new Error('Dati del servizio pratica non validi. Verifica lo stato salvato prima di riprovare.')
+  if (action === 'save-favorite') {
+    webAnalytics.track('favorite_saved', { figureId: data.figureId, favorite: data.favorite })
+  } else if (action === 'save-figure' || action === 'save-practice') {
+    webAnalytics.track('practice_saved', { figureId: data.figureId })
+  } else if (action === 'save-list') {
+    webAnalytics.track('practice_list_saved')
+  } else if (action === 'delete-list') {
+    webAnalytics.track('practice_list_deleted')
+  }
   return result
 }

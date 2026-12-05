@@ -169,7 +169,7 @@ watch(
   () => currentFigure.value?.id,
   (figureId) => {
     const userId = currentUser.value?.$id
-    if (figureId && userId)
+    if (figureId)
       recordFigureView(figureId, userId)
   },
   { immediate: true },

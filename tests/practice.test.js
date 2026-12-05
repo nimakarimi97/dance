@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { it } from 'vitest'
+import { it } from 'node:test'
 import { createPracticeHandler } from '../functions/practice/practice.js'
 import { createPracticeStore } from '../functions/practice/store.js'
 

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { webAnalytics } from '../lib/appwrite.js'
 import { figureLocation } from '../lib/route-locations.js'
 import StudioIcon from './StudioIcon.vue'
 
@@ -33,6 +34,10 @@ async function share(copy = false) {
     } else {
       await navigator.share({ title: props.figure.nome, url: url.value })
     }
+    webAnalytics.track('figure_shared', {
+      figureId,
+      method: copy ? 'clipboard' : 'native',
+    })
   } catch (cause) {
     if (cause.name !== 'AbortError' && figureId === props.figure.id) {
       error.value = `Link non ${copy ? 'copiato' : 'condiviso'}. ${cause.message}`

@@ -1,6 +1,6 @@
 import { ID, OAuthProvider } from 'appwrite'
 import { computed, reactive } from 'vue'
-import { account } from './appwrite.js'
+import { account, webAnalytics } from './appwrite.js'
 import { browserOfflineLibrary, OFFLINE_KEY } from './offline-library.js'
 
 const state = reactive({ user: null, error: '' })
@@ -99,6 +99,7 @@ export async function signInWithEmail(email, password) {
   await refreshUser()
   if (!isLoggedIn.value)
     throw new Error(state.error || 'Sessione non disponibile. Riprova.')
+  webAnalytics.track('sign_in_completed', { method: 'email_password' })
 }
 
 export async function signInWithMagicUrlToken(userId, secret) {
@@ -106,6 +107,7 @@ export async function signInWithMagicUrlToken(userId, secret) {
   await refreshUser()
   if (!isLoggedIn.value)
     throw new Error(state.error || 'Sessione non disponibile dopo l’accesso tramite link. Riprova.')
+  webAnalytics.track('sign_in_completed', { method: 'magic_url' })
 }
 
 export async function registerWithEmail({ firstName, lastName, email, password, confirmPassword }) {
@@ -124,10 +126,12 @@ export async function registerWithEmail({ firstName, lastName, email, password, 
     name,
   })
   await signInWithEmail(email, password)
+  webAnalytics.track('signup_completed', { method: 'email_password' })
 }
 
 export async function signOut() {
   await account.deleteSession({ sessionId: 'current' })
+  webAnalytics.track('sign_out_completed')
   generation++
   state.user = null
   state.error = ''

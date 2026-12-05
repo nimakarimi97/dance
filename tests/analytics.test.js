@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { it } from 'vitest'
+import { it } from 'node:test'
 import { buildEventTimeline, buildViewTimeline, summarizeFavorites, summarizeViews } from '../src/lib/analytics.js'
 
 it('favorite summary ranks current saves and ignores figures outside the catalog', () => {

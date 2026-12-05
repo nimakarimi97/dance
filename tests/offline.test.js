@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { it } from 'vitest'
+import { it } from 'node:test'
 import { createOfflineLibrary, OFFLINE_KEY } from '../src/lib/offline-library.js'
 
 function fixture() {

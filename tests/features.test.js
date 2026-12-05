@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { it } from 'vitest'
+import { it } from 'node:test'
 import { resolveFeatures } from '../src/config/features.js'
 
 it('feature flags accept true and false overrides', () => {

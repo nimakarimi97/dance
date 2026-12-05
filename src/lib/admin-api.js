@@ -1,4 +1,4 @@
-import { appwriteConfig, functions } from './appwrite.js'
+import { appwriteConfig, functions, webAnalytics } from './appwrite.js'
 
 async function invoke(functionId, payload) {
   let execution
@@ -54,6 +54,7 @@ export async function deleteAdminFigure({ id, expectedUpdatedAt }) {
   })
   if (result.deleted !== id)
     throw Object.assign(new Error('Eliminazione non confermata: ricarica il repertorio.'), { outcome: 'unknown' })
+  webAnalytics.track('admin_figure_deleted', { figureId: id })
   return result.deleted
 }
 export async function listFavoriteStats() {
@@ -78,7 +79,11 @@ export async function listUserUsageStats() {
   }
   return result.users
 }
-export const applyFigureRows = rows => invoke(appwriteConfig.libraryFunctionId, { service: 'figures', action: 'apply', rows })
+export async function applyFigureRows(rows) {
+  const result = await invoke(appwriteConfig.libraryFunctionId, { service: 'figures', action: 'apply', rows })
+  webAnalytics.track('admin_figures_applied', { figureCount: rows.length })
+  return result
+}
 export function listFigureAudit({ cursor, limit = 25 } = {}) {
   return invoke(appwriteConfig.libraryFunctionId, {
     service: 'figures',
