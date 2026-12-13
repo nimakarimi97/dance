@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { after, afterEach, it, mock } from 'node:test'
 import { Query } from 'appwrite'
 import { createServer } from 'vite'
+import { effectScope, shallowRef } from 'vue'
 
 const server = await createServer({
   configFile: false,
@@ -10,7 +11,7 @@ const server = await createServer({
   server: { middlewareMode: true, hmr: false },
   appType: 'custom',
 })
-const { account, functions, storage, tablesDB } = await server.ssrLoadModule('/src/lib/appwrite.js')
+const { account, client, functions, storage, tablesDB } = await server.ssrLoadModule('/src/lib/appwrite.js')
 const auth = await server.ssrLoadModule('/src/lib/auth.js')
 const {
   listAnalyticsEvents,
@@ -19,7 +20,9 @@ const {
   recordFigureView,
   saveFigure,
   MAX_MEDIA_SIZE,
+  requestR2Video,
 } = await server.ssrLoadModule('/src/lib/figures.js')
+const { useProtectedMedia } = await server.ssrLoadModule('/src/lib/protected-media.js')
 const { ANALYTICS_EVENTS } = await server.ssrLoadModule('/src/lib/analytics.js')
 const roles = await server.ssrLoadModule('/src/lib/roles.js')
 const catalog = await server.ssrLoadModule('/src/data/danze.js')
@@ -27,6 +30,128 @@ const { practiceRequest } = await server.ssrLoadModule('/src/lib/practice-api.js
 
 afterEach(() => mock.restoreAll())
 after(() => server.close())
+
+function r2Execution(fileId = 'video', overrides = {}) {
+  return {
+    status: 'completed',
+    responseStatusCode: 200,
+    responseBody: JSON.stringify({
+      fileId,
+      url: `https://${'a'.repeat(32)}.r2.cloudflarestorage.com/videos/${fileId}?X-Amz-Signature=test`,
+      expiresAt: Date.now() + 3600000,
+      ...overrides,
+    }),
+  }
+}
+
+async function settleMedia() {
+  await new Promise(resolve => setImmediate(resolve))
+}
+
+it('R2 media requests use the authenticated library and reject expired or foreign signed URLs', async () => {
+  const execution = mock.method(functions, 'createExecution', async () => r2Execution())
+  assert.match(await requestR2Video('video'), /r2\.cloudflarestorage\.com/)
+  assert.deepEqual(JSON.parse(execution.mock.calls[0].arguments[0].body), {
+    service: 'media',
+    action: 'video',
+    fileId: 'video',
+  })
+  for (const invalid of [
+    { expiresAt: Date.now() - 1 },
+    { fileId: 'other' },
+    { url: 'https://example.com/video?X-Amz-Signature=test' },
+  ]) {
+    execution.mock.mockImplementation(async () => r2Execution('video', invalid))
+    await assert.rejects(requestR2Video('video'), /non valida/)
+  }
+})
+
+it('protected videos fail over R2 → Appwrite streaming → blob, retaining position and ignoring stale errors', async () => {
+  mock.method(console, 'warn', () => {})
+  mock.method(functions, 'createExecution', async () => r2Execution())
+  const download = mock.method(client, 'call', async () => new Uint8Array([1, 2]).buffer)
+  mock.method(storage, 'getFile', async () => ({ mimeType: 'video/mp4' }))
+  const scope = effectScope()
+  const media = scope.run(() => useProtectedMedia(() => 'video', () => 'video', () => 'member'))
+  try {
+    await settleMedia()
+    assert.equal(media.backend.value, 'r2')
+    const checkpoint = {
+      source: media.source.value,
+      currentTime: 12,
+      paused: false,
+      playbackRate: 1.5,
+      volume: 0.6,
+      muted: false,
+    }
+    media.onVideoError(checkpoint)
+    assert.equal(media.backend.value, 'appwrite')
+    assert.match(media.source.value, /storage\/buckets/)
+    assert.deepEqual(media.resume.value, checkpoint)
+    media.onVideoError(checkpoint)
+    assert.equal(media.backend.value, 'appwrite')
+    assert.equal(download.mock.callCount(), 0)
+    media.onVideoError({
+      ...checkpoint,
+      source: media.source.value,
+      currentTime: 0,
+      ready: false,
+    })
+    await settleMedia()
+    assert.equal(media.backend.value, 'blob')
+    assert.deepEqual(media.resume.value, checkpoint)
+    assert.match(media.source.value, /^blob:/)
+    assert.equal(download.mock.callCount(), 1)
+    media.onVideoError({ ...checkpoint, source: media.source.value })
+    assert.match(media.error.value, /Impossibile riprodurre/)
+  } finally {
+    scope.stop()
+  }
+})
+
+it('R2 service outages select Appwrite; logout discards delayed URLs and revokes backup blobs', async () => {
+  mock.method(console, 'warn', () => {})
+  const execution = mock.method(functions, 'createExecution', async () => ({ status: 'completed', responseStatusCode: 503 }))
+  mock.method(storage, 'getFile', async () => ({ mimeType: 'video/mp4' }))
+  mock.method(client, 'call', async () => new Uint8Array([1]).buffer)
+  const revoked = mock.method(URL, 'revokeObjectURL', () => {})
+  const user = shallowRef('member')
+  const scope = effectScope()
+  const media = scope.run(() => useProtectedMedia(() => 'video', () => 'video', () => user.value))
+  try {
+    await settleMedia()
+    assert.equal(media.backend.value, 'appwrite')
+    media.onVideoError({ source: media.source.value })
+    await settleMedia()
+    const blobUrl = media.source.value
+    user.value = ''
+    assert.equal(media.source.value, '')
+    assert.equal(revoked.mock.calls[0].arguments[0], blobUrl)
+
+    let finish
+    execution.mock.mockImplementation(() => new Promise((resolve) => {
+      finish = resolve
+    }))
+    user.value = 'member'
+    user.value = ''
+    finish(r2Execution())
+    await settleMedia()
+    assert.equal(media.source.value, '')
+    assert.equal(media.backend.value, '')
+  } finally {
+    scope.stop()
+  }
+})
+
+it('a non-responsive R2 signer times out rather than preventing the Appwrite backup', async (t) => {
+  t.mock.timers.enable({
+    apis: ['setTimeout'],
+  })
+  mock.method(functions, 'createExecution', () => new Promise(() => {}))
+  const request = requestR2Video('video')
+  t.mock.timers.tick(8000)
+  await assert.rejects(request, /non risponde/)
+})
 
 it('signup rejects mismatched confirmation before creating an account', async () => {
   const create = mock.method(account, 'create', async () => {})

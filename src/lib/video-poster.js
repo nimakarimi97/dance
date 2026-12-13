@@ -8,25 +8,46 @@ export function posterTime(duration) {
 }
 
 // Draws one frame into a JPEG blob URL. `crossOrigin` keeps the canvas untainted for credentialed Appwrite views.
-export function capturePoster(src) {
+export function capturePoster(src, crossOrigin = 'use-credentials', signal) {
   return new Promise((resolve, reject) => {
     const video = document.createElement('video')
     video.muted = true
     video.playsInline = true
     video.preload = 'auto'
-    video.crossOrigin = 'use-credentials'
+    video.crossOrigin = crossOrigin
 
-    const finish = () => {
+    let completed = false
+    let timer
+    const finish = (cause, url) => {
+      if (completed) {
+        if (url)
+          URL.revokeObjectURL(url)
+        return
+      }
+      completed = true
+      clearTimeout(timer)
+      signal?.removeEventListener('abort', abort)
       video.removeAttribute('src')
       video.load()
+      if (cause)
+        reject(cause)
+      else resolve(url)
     }
+    function abort() {
+      finish(new Error('Anteprima video annullata.'))
+    }
+    if (signal?.aborted) {
+      abort()
+      return
+    }
+    signal?.addEventListener('abort', abort, { once: true })
+    timer = setTimeout(() => finish(new Error('Anteprima video non disponibile.')), 10000)
     video.addEventListener('error', () => {
-      finish()
-      reject(new Error('Anteprima video non disponibile.'))
+      finish(new Error('Anteprima video non disponibile.'))
     }, { once: true })
     video.addEventListener('loadedmetadata', () => {
       if (!video.videoWidth)
-        return reject(new Error('Anteprima video non disponibile.'))
+        return finish(new Error('Anteprima video non disponibile.'))
       video.currentTime = posterTime(video.duration)
     }, { once: true })
     video.addEventListener('seeked', async () => {
@@ -43,11 +64,9 @@ export function capturePoster(src) {
           'image/jpeg',
           0.85,
         ))
-        resolve(URL.createObjectURL(blob))
+        finish(null, URL.createObjectURL(blob))
       } catch (cause) {
-        reject(cause)
-      } finally {
-        finish()
+        finish(cause)
       }
     }, { once: true })
     video.src = src

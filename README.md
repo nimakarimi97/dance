@@ -76,19 +76,19 @@ I video Appwrite hanno la precedenza su YouTube. I caricamenti falliti prima del
 
 Il player delle figure usa Video.js 10 (`@videojs/html`) per i video privati caricati su Appwrite, con controlli personalizzati in italiano: riproduzione/pausa, salti di 5 secondi, posizione con indicatore del buffer, audio, selettore velocità da 0,25x a 2x e schermo intero. Le etichette e gli annunci per screen reader usano le traduzioni Video.js. Con il focus nel player: Spazio/K riproduce o mette in pausa, M cambia l'audio, frecce sinistra/destra o J/L saltano di 5 secondi, F cambia lo schermo intero. I video YouTube usano invece l'iframe incorporato e i controlli nativi di YouTube. Su mobile i video e i controlli restano visibili; i video verticali Appwrite sono mostrati interamente, senza ritagli. Quando il browser non supporta lo schermo intero del contenitore, il player Appwrite usa tutta la finestra per mantenere i controlli personalizzati.
 
-I media privati vengono caricati con richieste SDK autenticate e visualizzati con URL Blob temporanei, revocati quando si lascia la pagina o si esce dall'account. Questo funziona anche con cookie di terze parti bloccati, ma richiede il download completo del file prima della riproduzione. Un video YouTube rimane soggetto alla visibilità impostata su YouTube: per media realmente privati usa il bucket Appwrite. I file MOV dipendono dai codec supportati dal browser; MP4/WebM sono preferibili.
+I video privati usano prima R2 con un URL firmato temporaneo fornito dalla funzione autenticata `dance-library`; il bucket resta privato e le credenziali rimangono sul server. Se R2 è indisponibile o il video non si carica, il player passa allo streaming Appwrite conservando posizione e impostazioni. Se anche lo streaming Appwrite fallisce, usa un download SDK autenticato e un URL Blob temporaneo, revocato quando si lascia la pagina o si esce dall'account. Il download completo funziona anche con cookie di terze parti bloccati. Le immagini restano su Appwrite. Per attivare R2 è necessario configurare i segreti server e CORS e ridistribuire `dance-library`: vedi [setup R2 e backup](docs/APPWRITE_ADMIN.md#private-r2-video-playback-and-appwrite-backup). Un video YouTube rimane soggetto alla visibilità impostata su YouTube. I file MOV dipendono dai codec supportati dal browser; MP4/WebM sono preferibili.
 
 ### Migrazione file da Appwrite Storage a Cloudflare R2
 
-Copia una tantum di tutti i file del bucket Appwrite in R2 (vedi issue #10). Le credenziali restano nelle variabili d'ambiente, non nel repository:
+Copia una tantum dei file del bucket Appwrite in un bucket R2 privato (vedi issue #10). La sorgente usa l'API Storage di Appwrite con una chiave del progetto con il solo scope `files.read`; la destinazione usa l'API S3 di R2 con una chiave Object Read & Write limitata al bucket. Conserva le credenziali in un file locale ignorato da Git, ad esempio `.env.r2.local` (permessi `600`), mai in variabili `VITE_*`.
 
 ```bash
-APPWRITE_REGION=... APPWRITE_PROJECT_ID=... APPWRITE_API_KEY=... APPWRITE_BUCKET_ID=... \
-R2_ACCOUNT_ID=... R2_ACCESS_KEY_ID=... R2_SECRET_ACCESS_KEY=... R2_BUCKET_NAME=... \
-node scripts/migrate-storage-to-r2.mjs --dry-run   # poi senza --dry-run
+node --env-file=.env.r2.local scripts/migrate-storage-to-r2.mjs --videos-only --dry-run
 ```
 
-Gli errori vengono scritti in `migration-failures.json` (sovrascrivibile con `MIGRATION_FAILURE_LOG`). Lo script salta gli oggetti già presenti con la stessa dimensione, quindi può essere rieseguito.
+Variabili richieste: `APPWRITE_REGION`, `APPWRITE_PROJECT_ID`, `APPWRITE_API_KEY`, `APPWRITE_BUCKET_ID`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` e `R2_BUCKET_NAME`. Lo script ricava l'endpoint S3 predefinito di R2 da `R2_ACCOUNT_ID`: inserisci l'ID, non l'URL.
+
+Dopo aver controllato quantità e dimensione, riesegui il comando senza `--dry-run` per copiare e verificare i file. `--videos-only` seleziona i file con tipo MIME `video/*`; omettilo per includere anche le immagini. Le chiavi degli oggetti rimangono gli ID dei file Appwrite. Lo script non elimina gli originali e non cambia la sorgente del player. Salta gli oggetti già presenti con la stessa dimensione; gli errori di copia o verifica vengono scritti in `migration-failures.json` (modificabile con `MIGRATION_FAILURE_LOG`).
 
 ## Deploy automatico (GitHub Actions)
 

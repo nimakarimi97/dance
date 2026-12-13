@@ -3,7 +3,7 @@ import { EXCLUDED_ANALYTICS_USER_IDS } from '../../shared/analytics-exclusions.j
 import { isFeatureEnabled } from '../config/features.js'
 import { saveAdminFigure } from './admin-api.js'
 import { ANALYTICS_EVENTS } from './analytics.js'
-import { appwriteConfig, client, storage, tablesDB, webAnalytics } from './appwrite.js'
+import { appwriteConfig, client, functions, storage, tablesDB, webAnalytics } from './appwrite.js'
 
 function table() {
   return {
@@ -158,6 +158,36 @@ export async function saveFigure({ id, data, video, image, expectedUpdatedAt }) 
 // Range-capable view URL for progressive playback; the browser fetches only the bytes it needs.
 export function mediaStreamUrl(fileId) {
   return String(storage.getFileView({ bucketId: appwriteConfig.mediaBucketId, fileId }))
+}
+
+export async function requestR2Video(fileId) {
+  let timer
+  try {
+    const execution = await Promise.race([
+      functions.createExecution({
+        functionId: appwriteConfig.libraryFunctionId,
+        body: JSON.stringify({ service: 'media', action: 'video', fileId }),
+        async: false,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Il servizio video R2 non risponde.')), 8000)
+      }),
+    ])
+    if (execution.status !== 'completed' || execution.responseStatusCode !== 200)
+      throw new Error('Il servizio video R2 non è disponibile.')
+    const result = JSON.parse(execution.responseBody)
+    const url = new URL(result.url)
+    if (result.fileId !== fileId || !Number.isFinite(result.expiresAt) || result.expiresAt <= Date.now()
+      || url.protocol !== 'https:' || !/^[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(url.hostname)
+      || url.username || url.password || !url.pathname.endsWith(`/${encodeURIComponent(fileId)}`)
+      || !url.searchParams.has('X-Amz-Signature')) {
+      throw new Error('Risposta del servizio video R2 non valida.')
+    }
+    return result.url
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 // Fallback for when the browser cannot stream with cookies (e.g. third-party cookies blocked).

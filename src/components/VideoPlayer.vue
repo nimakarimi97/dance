@@ -28,6 +28,9 @@ import '@videojs/html/ui/status-announcer'
 const props = defineProps({
   source: { type: String, required: true },
   title: { type: String, required: true },
+  resume: { type: Object, default: null },
+  failoverTimeout: { type: Number, default: 0 },
+  crossOrigin: { type: String, default: undefined },
 })
 const emit = defineEmits(['error'])
 registerI18n('en', {
@@ -61,6 +64,10 @@ const fullscreen = computed(() => state.value?.isFullscreen || windowFullscreen.
 const id = useId()
 let unsubscribe = null
 let previousOverflow = ''
+let failoverTimer
+let playbackPaused = true
+let metadataLoaded = false
+let lastCurrentTime = props.resume?.currentTime || 0
 
 function clearPoster() {
   if (poster.value)
@@ -70,12 +77,14 @@ function clearPoster() {
 
 watch(() => props.source, async (source, _, onCleanup) => {
   let active = true
+  const controller = new AbortController()
   onCleanup(() => {
     active = false
+    controller.abort()
   })
   clearPoster()
   try {
-    const url = await capturePoster(source)
+    const url = await capturePoster(source, props.crossOrigin || 'use-credentials', controller.signal)
     if (active)
       poster.value = url
     else URL.revokeObjectURL(url)
@@ -85,15 +94,71 @@ watch(() => props.source, async (source, _, onCleanup) => {
 }, { immediate: true })
 
 function mediaReady(event) {
+  clearFailoverTimer()
+  metadataLoaded = true
   error.value = ''
-  const { videoWidth, videoHeight } = event.target
+  const video = event.target
+  const { videoWidth, videoHeight } = video
   if (videoWidth && videoHeight)
     aspectRatio.value = `${videoWidth} / ${videoHeight}`
+  if (props.resume) {
+    const { currentTime, paused, playbackRate, volume, muted } = props.resume
+    if (Number.isFinite(currentTime)) {
+      video.currentTime = Math.min(currentTime, Number.isFinite(video.duration)
+        ? video.duration
+        : currentTime)
+    }
+    video.playbackRate = playbackRate
+    video.volume = volume
+    video.muted = muted
+    if (!paused)
+      video.play().catch(cause => console.warn('Riprendi il video con il pulsante Riproduci.', cause.name))
+  }
 }
 
 function mediaError() {
+  if (error.value === 'dancePlayer.mediaError')
+    return
+  clearFailoverTimer()
   error.value = 'dancePlayer.mediaError'
-  emit('error')
+  const video = media.value
+  emit('error', video
+    ? {
+        source: props.source,
+        ready: metadataLoaded,
+        currentTime: video.error ? lastCurrentTime : video.currentTime,
+        paused: playbackPaused,
+        playbackRate: video.playbackRate,
+        volume: video.volume,
+        muted: video.muted,
+      }
+    : null)
+}
+
+function clearFailoverTimer() {
+  clearTimeout(failoverTimer)
+  failoverTimer = undefined
+}
+
+function waitForMedia() {
+  if (!props.failoverTimeout || failoverTimer || (media.value?.paused && media.value.readyState >= 1))
+    return
+  failoverTimer = setTimeout(mediaError, props.failoverTimeout)
+}
+
+function pauseMedia() {
+  if (!media.value.error) {
+    playbackPaused = true
+    if (media.value.readyState >= 1)
+      clearFailoverTimer()
+  }
+}
+
+function mediaProgress() {
+  if (!media.value.error) {
+    lastCurrentTime = media.value.currentTime
+    clearFailoverTimer()
+  }
 }
 
 function togglePlayback() {
@@ -174,9 +239,14 @@ onMounted(() => {
   sync()
   unsubscribe = store.subscribe(sync)
   document.addEventListener('keydown', onEscape)
+  if (media.value.error)
+    mediaError()
+  else if (media.value.readyState === 0)
+    waitForMedia()
 })
 
 onBeforeUnmount(() => {
+  clearFailoverTimer()
   unsubscribe?.()
   document.removeEventListener('keydown', onEscape)
   closeWindowFullscreen()
@@ -193,8 +263,11 @@ onBeforeUnmount(() => {
       >
         <div class="video-stage" :style="{ aspectRatio }">
           <video
-            ref="media" :src="source" :poster="poster || undefined" :aria-label="title" playsinline
+            ref="media" :src="source" :poster="poster || undefined" :aria-label="title" playsinline :crossorigin="crossOrigin"
             preload="metadata" @click="togglePlayback" @loadedmetadata="mediaReady" @error="mediaError"
+            @waiting="waitForMedia" @stalled="waitForMedia" @playing="clearFailoverTimer"
+            @canplay="clearFailoverTimer" @timeupdate="mediaProgress"
+            @play="playbackPaused = false" @pause="pauseMedia"
           />
           <media-play-button v-if="state?.paused" class="big-play">
             <StudioIcon name="play" />

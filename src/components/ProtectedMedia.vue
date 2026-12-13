@@ -1,7 +1,6 @@
 <script setup>
-import { computed, shallowRef, watch } from 'vue'
 import { currentUser } from '../lib/auth.js'
-import { loadMedia, mediaStreamUrl } from '../lib/figures.js'
+import { useProtectedMedia } from '../lib/protected-media.js'
 import StudioLoader from './StudioLoader.vue'
 import VideoPlayer from './VideoPlayer.vue'
 
@@ -10,59 +9,10 @@ const props = defineProps({
   kind: { type: String, required: true },
   title: { type: String, required: true },
 })
-const source = shallowRef('')
-const error = shallowRef('')
-const loading = shallowRef(false)
-const attempt = shallowRef(0)
-const streamFailedFileId = shallowRef('')
-const useBlob = computed(() => props.kind !== 'video' || streamFailedFileId.value === props.fileId)
-
-function onVideoError() {
-  if (!useBlob.value)
-    streamFailedFileId.value = props.fileId
-}
-
-watch(
-  [
-    () => props.fileId,
-    () => currentUser.value?.$id,
-    () => props.kind,
-    useBlob,
-    attempt,
-  ],
-  async ([fileId, userId, kind, blobMode], _, onCleanup) => {
-    let active = true
-    let url = ''
-    onCleanup(() => {
-      active = false
-      if (url)
-        URL.revokeObjectURL(url)
-    })
-    source.value = ''
-    error.value = ''
-    loading.value = false
-    if (!userId || !fileId)
-      return
-    if (kind === 'video' && !blobMode) {
-      source.value = mediaStreamUrl(fileId)
-      return
-    }
-    loading.value = true
-    try {
-      const blob = await loadMedia(fileId)
-      if (active) {
-        url = URL.createObjectURL(blob)
-        source.value = url
-      }
-    } catch (cause) {
-      if (active)
-        error.value = cause.message || 'Impossibile caricare il file.'
-    } finally {
-      if (active)
-        loading.value = false
-    }
-  },
-  { immediate: true, flush: 'sync' },
+const { source, error, loading, backend, resume, attempt, onVideoError } = useProtectedMedia(
+  () => props.fileId,
+  () => props.kind,
+  () => currentUser.value?.$id,
 )
 </script>
 
@@ -75,7 +25,14 @@ watch(
         Riprova
       </button>
     </div>
-    <VideoPlayer v-if="source && kind === 'video'" :key="source" :source="source" :title="title" @error="onVideoError" />
+    <p v-if="kind === 'video' && backend && backend !== 'r2'" class="backup-status" role="status">
+      Video servito dal backup Appwrite.
+    </p>
+    <VideoPlayer
+      v-if="source && kind === 'video'" :key="source" :source="source" :title="title"
+      :resume="resume" :failover-timeout="backend === 'r2' ? 12000 : 0"
+      :cross-origin="backend === 'r2' ? 'anonymous' : undefined" @error="onVideoError"
+    />
     <img v-else-if="source" :src="source" :alt="title" @error="error = 'Impossibile visualizzare questa immagine.'">
   </div>
 </template>
@@ -95,5 +52,11 @@ img {
 .message {
   padding: 1rem;
   color: var(--text);
+}
+
+.backup-status {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.85rem;
 }
 </style>

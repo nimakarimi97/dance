@@ -81,6 +81,7 @@ retaining their repository paths:
 ```text
 functions/library/main.js
 functions/library/dispatch.js
+functions/library/media.js
 functions/figure-management/main.js
 functions/figure-management/figure-management.js
 functions/practice/main.js
@@ -126,7 +127,58 @@ Grant runtime scopes `users.read`, `rows.read`, `rows.write`; add `users.write`
 only to user-management. The connected Cloud project exposes no separate
 transaction scopes; its TablesDB transaction API is available. Verify runtime
 transaction authorization and a complete commit in staging. No schema-management or
-storage scope is needed by these functions. Never expose a server key in `VITE_*`.
+storage-write scope is needed by these functions. The R2 playback route additionally
+requires `files.read`, as described below. Never expose a server key in `VITE_*`.
+
+### Private R2 video playback and Appwrite backup
+
+The library's new `service:"media", action:"video", fileId` route requires a gateway-authenticated
+user whose current account is enabled. It signs only video files referenced by a
+figure in the configured catalog and present in the configured Appwrite media bucket.
+Add `files.read` to **dance-library**'s runtime scopes; retain its existing scopes.
+This is a function change: rebuild and redeploy **dance-library** before publishing
+the frontend. The user-management function does not change.
+
+Set these **server-only function environment secrets**, not frontend configuration:
+
+```text
+R2_ACCOUNT_ID=<Cloudflare account ID>
+R2_BUCKET_NAME=dance-videos
+R2_ACCESS_KEY_ID=<bucket-scoped key>
+R2_SECRET_ACCESS_KEY=<bucket-scoped secret>
+APPWRITE_MEDIA_BUCKET_ID=figure-media
+```
+
+Keep the R2 bucket private. The function checks object existence and returns a
+one-hour presigned GET URL; no R2 credentials are returned to the browser.
+Signed URLs are bearer links until they expire, including after logout. Do not log,
+share or cache them as public assets. The browser discards its active media source
+on logout. Use an ongoing bucket-scoped credential for production, not an expired
+one-time migration token. Read-only object access is sufficient for playback.
+
+Configure R2 bucket CORS for the deployed frontend origin and any development origin
+you use. This permits playback and canvas posters without making the bucket public:
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://dance.nimakarimi.me", "http://localhost:5173"],
+    "AllowedMethods": ["GET", "HEAD"],
+    "AllowedHeaders": ["Range"],
+    "ExposeHeaders": ["Content-Length", "Content-Range", "Accept-Ranges", "ETag"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+The browser falls back to Appwrite streaming when signing fails, the R2 object is
+missing, playback errors, or R2 fails to load/buffer for 12 seconds. The signer
+request itself times out after 8 seconds. If Appwrite streaming fails (including
+blocked third-party cookies), it downloads the original using the authenticated SDK.
+Playback position, speed, volume and play/pause intent are carried across failover;
+the browser may require another play gesture. A failed backup displays a retry action.
+Images continue using Appwrite. New uploads still go to Appwrite and automatically
+use that backup until copied to R2 with the migration script; no source file is deleted.
 
 Public frontend configuration:
 
