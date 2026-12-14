@@ -3,6 +3,10 @@
     "appwrite": {
       "type": "http",
       "url": "https://mcp.appwrite.io"
+    },
+    "cloudflare": {
+      "type": "http",
+      "url": "https://mcp.cloudflare.com/mcp"
     }
   }
 }
