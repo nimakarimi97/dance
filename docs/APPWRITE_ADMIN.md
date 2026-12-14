@@ -81,6 +81,7 @@ retaining their repository paths:
 functions/library/main.js
 functions/library/dispatch.js
 functions/library/media.js
+functions/library/media-api.js
 functions/figure-management/main.js
 functions/figure-management/figure-management.js
 functions/practice/main.js
@@ -173,9 +174,11 @@ you use. This permits playback and canvas posters without making the bucket publ
 
 `PUT` is required for browser uploads. Never add public write access to the bucket.
 
-There is no Appwrite Storage fallback for media. Existing Appwrite IDs remain readable
-through a temporary legacy route while the one-time migration copies files using the
-same IDs. Migrate every referenced image and video before removing `files.read`, the
+Migrated Appwrite IDs are read from R2 using the same key. If a legacy ID is absent
+from R2, the function returns an Appwrite view URL after checking its metadata;
+the browser still needs permission to read that file. R2 errors other than a missing
+object do not trigger fallback. Generated R2 keys never fall back to Appwrite.
+Migrate every referenced image and video before removing `files.read`, the
 legacy bucket, or its function setting. Verify R2 CORS includes the frontend's GET,
 HEAD, and PUT requests before enabling new uploads. The migration script does not
 delete originals.
