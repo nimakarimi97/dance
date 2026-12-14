@@ -10,8 +10,11 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true },
   server: { middlewareMode: true, hmr: false },
   appType: 'custom',
+  define: {
+    'import.meta.env.VITE_R2_ACCOUNT_ID': JSON.stringify('a'.repeat(32)),
+  },
 })
-const { account, functions, tablesDB } = await server.ssrLoadModule('/src/lib/appwrite.js')
+const { account, appwriteConfig, functions, storage, tablesDB } = await server.ssrLoadModule('/src/lib/appwrite.js')
 const auth = await server.ssrLoadModule('/src/lib/auth.js')
 const {
   listAnalyticsEvents,
@@ -33,21 +36,17 @@ afterEach(() => mock.restoreAll())
 after(() => server.close())
 
 const R2_KEY = `${'a'.repeat(20)}.mp4`
-const LEGACY_ID = '6b200fcd002bc7ec8864'
+const LEGACY_ID = '6b0ef8450010038cea35'
 
-function r2Execution(fileId = R2_KEY, overrides = {}) {
-  const legacy = !fileId.includes('.')
-  const path = legacy
-    ? `/storage/buckets/figure-media/files/${fileId}/view`
-    : `/videos/${fileId}?X-Amz-Signature=test`
+function r2Execution(fileId = R2_KEY, overrides = {}, backend = 'r2') {
   return {
     status: 'completed',
     responseStatusCode: 200,
     responseBody: JSON.stringify({
       fileId,
-      url: legacy
-        ? `https://fra.cloud.appwrite.io/v1${path}`
-        : `https://${'a'.repeat(32)}.r2.cloudflarestorage.com${path}`,
+      url: backend === 'appwrite'
+        ? String(storage.getFileView({ bucketId: appwriteConfig.mediaBucketId, fileId }))
+        : `https://${'a'.repeat(32)}.r2.cloudflarestorage.com/${appwriteConfig.r2BucketName}/${fileId}?X-Amz-Signature=test`,
       expiresAt: Date.now() + 3600000,
       ...overrides,
     }),
@@ -76,11 +75,61 @@ it('R2 media requests use the authenticated library and reject expired or foreig
   }
 })
 
-it('media signing accepts 20-character legacy Appwrite IDs and R2 keys, routed to the matching backend', async () => {
-  const execute = mock.method(functions, 'createExecution', async params => r2Execution(JSON.parse(params.body).fileId))
-  assert.match(await requestR2Video(LEGACY_ID), /cloud\.appwrite\.io/)
-  assert.match(await requestR2Image(`${'a'.repeat(20)}.webp`), /r2\.cloudflarestorage\.com/)
-  assert.equal(execute.mock.callCount(), 2)
+it('media accepts SDK Appwrite URLs and both R2 URL styles for migrated IDs and generated keys', async () => {
+  const execute = mock.method(functions, 'createExecution', async () => r2Execution(LEGACY_ID, {}, 'appwrite'))
+  assert.equal(await requestR2Video(LEGACY_ID), String(storage.getFileView({ bucketId: appwriteConfig.mediaBucketId, fileId: LEGACY_ID })))
+  execute.mock.mockImplementation(async () => r2Execution(LEGACY_ID))
+  assert.match(await requestR2Video(LEGACY_ID), /r2\.cloudflarestorage\.com/)
+  const url = `https://${appwriteConfig.r2BucketName}.${'a'.repeat(32)}.r2.cloudflarestorage.com/${LEGACY_ID}?X-Amz-Signature=test`
+  execute.mock.mockImplementation(async () => r2Execution(LEGACY_ID, { url }))
+  assert.equal(await requestR2Video(LEGACY_ID), url)
+  const imageId = `${'a'.repeat(20)}.webp`
+  execute.mock.mockImplementation(async () => r2Execution(imageId))
+  assert.match(await requestR2Image(imageId), /r2\.cloudflarestorage\.com/)
+  const imageUrl = url.replace(`/${LEGACY_ID}?`, `/${imageId}?`)
+  execute.mock.mockImplementation(async () => r2Execution(imageId, { url: imageUrl }))
+  assert.equal(await requestR2Image(imageId), imageUrl)
+})
+
+it('rejects mismatched R2 buckets, paths, signatures and invalid Appwrite view URLs', async () => {
+  const account = 'a'.repeat(32)
+  const bucket = appwriteConfig.r2BucketName
+  const valid = `https://${bucket}.${account}.r2.cloudflarestorage.com/${LEGACY_ID}?X-Amz-Signature=test`
+  const appwriteUrl = String(storage.getFileView({ bucketId: appwriteConfig.mediaBucketId, fileId: LEGACY_ID }))
+  const execute = mock.method(functions, 'createExecution', async () => r2Execution(LEGACY_ID))
+  for (const url of [
+    valid.replace(`${bucket}.`, 'other.'),
+    valid.replace(account, 'b'.repeat(32)),
+    valid.replace(`/${LEGACY_ID}?`, '/other?'),
+    valid.replace(`/${LEGACY_ID}?`, `/prefix/${LEGACY_ID}?`),
+    valid.replace('X-Amz-Signature=test', 'X-Amz-Signature='),
+    valid.replace('https:', 'http:'),
+    valid.replace('https://', 'https://user:password@'),
+    valid.replace('.com/', '.com:444/'),
+    `https://${account}.r2.cloudflarestorage.com/other/${LEGACY_ID}?X-Amz-Signature=test`,
+    `https://${account}.r2.cloudflarestorage.com/${LEGACY_ID}?X-Amz-Signature=test`,
+    appwriteUrl.replace('/v1/storage/', '/storage/'),
+    appwriteUrl.replace(`/files/${LEGACY_ID}/`, '/files/other/'),
+    appwriteUrl.replace('/storage/buckets/', '/storage/buckets/other/'),
+    appwriteUrl.replace(`project=${appwriteConfig.projectId}`, 'project=other'),
+  ]) {
+    execute.mock.mockImplementation(async () => r2Execution(LEGACY_ID, { url }))
+    await assert.rejects(requestR2Video(LEGACY_ID), /non valida/)
+  }
+  execute.mock.mockImplementation(async () => r2Execution(`${LEGACY_ID}.mp4`, {}, 'appwrite'))
+  await assert.rejects(requestR2Video(`${LEGACY_ID}.mp4`), /non valida/)
+  execute.mock.mockImplementation(async () => r2Execution(R2_KEY, {
+    url: `https://${account}.r2.cloudflarestorage.com/${bucket}/other?X-Amz-Signature=test`,
+  }))
+  await assert.rejects(requestR2Video(R2_KEY), /non valida/)
+  const previousAccount = appwriteConfig.r2AccountId
+  try {
+    appwriteConfig.r2AccountId = ''
+    execute.mock.mockImplementation(async () => r2Execution(LEGACY_ID))
+    await assert.rejects(requestR2Video(LEGACY_ID), /non valida/)
+  } finally {
+    appwriteConfig.r2AccountId = previousAccount
+  }
 })
 
 it('protected video playback uses only R2 and retains playback position on errors', async () => {

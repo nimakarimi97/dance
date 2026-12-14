@@ -264,18 +264,21 @@ function validateR2MediaUrl(result, fileId) {
   } catch {
     throw new Error('Risposta del servizio file R2 non valida.')
   }
-  // Generated R2 keys always carry an extension; legacy Appwrite IDs never do.
-  const isLegacyAppwrite = !fileId.includes('.')
-  const validR2 = /^[a-f0-9]{20}\.(?:mp4|webm|mov|jpg|jpeg|png|webp)$/i.test(fileId)
-    && url.protocol === 'https:'
-    && /^[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(url.hostname)
-    && url.searchParams.has('X-Amz-Signature')
+  const validId = typeof fileId === 'string'
+    && /^(?:[a-f0-9]{20}\.(?:mp4|webm|mov|jpg|jpeg|png|webp)|[a-z0-9][\w-]{0,35})$/i.test(fileId)
+  const bucket = appwriteConfig.r2BucketName
+  const accountId = appwriteConfig.r2AccountId
+  const accountHost = `${accountId}.r2.cloudflarestorage.com`
+  const validR2 = /^[a-f0-9]{32}$/.test(accountId) && !!url.searchParams.get('X-Amz-Signature') && !url.port
+    && ((url.hostname === `${bucket}.${accountHost}` && url.pathname === `/${fileId}`)
+      || (url.hostname === accountHost && url.pathname === `/${bucket}/${fileId}`))
+  const endpoint = new URL(appwriteConfig.endpoint)
   const validLegacy = /^[a-z0-9][\w-]{0,35}$/i.test(fileId)
-    && url.protocol === 'https:'
-    && url.hostname === new URL(appwriteConfig.endpoint).hostname
-    && url.pathname.endsWith(`/storage/buckets/${appwriteConfig.mediaBucketId}/files/${fileId}/view`)
+    && url.origin === endpoint.origin
+    && url.searchParams.get('project') === appwriteConfig.projectId
+    && url.pathname === `${endpoint.pathname.replace(/\/$/, '')}/storage/buckets/${encodeURIComponent(appwriteConfig.mediaBucketId)}/files/${fileId}/view`
   if (result.fileId !== fileId || !Number.isFinite(result.expiresAt) || result.expiresAt <= Date.now()
-    || url.username || url.password || !(isLegacyAppwrite ? validLegacy : validR2)) {
+    || !validId || url.protocol !== 'https:' || url.username || url.password || !(validR2 || validLegacy)) {
     throw new Error('Risposta del servizio file R2 non valida.')
   }
   return result.url

@@ -185,7 +185,15 @@ Public frontend configuration:
 ```text
 VITE_APPWRITE_LIBRARY_FUNCTION_ID=dance-library
 VITE_APPWRITE_USER_MANAGEMENT_FUNCTION_ID=dance-user-management
+VITE_R2_ACCOUNT_ID=<Cloudflare account ID>
+VITE_R2_BUCKET_NAME=dance-videos
 ```
+
+Set these frontend values in GitHub Actions variables as well as local builds.
+The R2 account ID and bucket name identify the expected URL host and path; they
+are public identifiers, not access keys. Playback rejects R2 URLs if the account
+ID is missing or does not match. The account ID and bucket must match the
+function's server-side R2 configuration.
 
 Deploy the backend, provision schema, and verify in staging first; deploy the client
 that routes single saves through `saveAdminFigure`, then remove direct figure
