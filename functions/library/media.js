@@ -1,4 +1,4 @@
-import { ID } from 'node-appwrite'
+import { randomBytes } from 'node:crypto'
 
 const MEDIA_TYPES = {
   video: new Map([
@@ -52,7 +52,7 @@ export function createMediaHandler(createApi) {
       if (action === 'upload') {
         if (!await api.canUploadMedia(userId))
           return res.json({ error: 'Accesso non consentito.' }, 403)
-        const key = `${ID.unique()}.${MEDIA_TYPES[kind].get(contentType)}`
+        const key = `${randomBytes(10).toString('hex')}.${MEDIA_TYPES[kind].get(contentType)}`
         const upload = await api.createUpload({ fileId: key, contentType, size })
         return res.json({ ...upload, contentType, size })
       }
