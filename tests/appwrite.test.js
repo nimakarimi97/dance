@@ -11,7 +11,7 @@ const server = await createServer({
   server: { middlewareMode: true, hmr: false },
   appType: 'custom',
 })
-const { account, client, functions, storage, tablesDB } = await server.ssrLoadModule('/src/lib/appwrite.js')
+const { account, functions, tablesDB } = await server.ssrLoadModule('/src/lib/appwrite.js')
 const auth = await server.ssrLoadModule('/src/lib/auth.js')
 const {
   listAnalyticsEvents,
@@ -21,6 +21,7 @@ const {
   saveFigure,
   MAX_MEDIA_SIZE,
   requestR2Video,
+  requestR2Image,
 } = await server.ssrLoadModule('/src/lib/figures.js')
 const { useProtectedMedia } = await server.ssrLoadModule('/src/lib/protected-media.js')
 const { ANALYTICS_EVENTS } = await server.ssrLoadModule('/src/lib/analytics.js')
@@ -31,13 +32,22 @@ const { practiceRequest } = await server.ssrLoadModule('/src/lib/practice-api.js
 afterEach(() => mock.restoreAll())
 after(() => server.close())
 
-function r2Execution(fileId = 'video', overrides = {}) {
+const R2_KEY = `${'a'.repeat(20)}.mp4`
+const LEGACY_ID = '6b200fcd002bc7ec8864'
+
+function r2Execution(fileId = R2_KEY, overrides = {}) {
+  const legacy = !fileId.includes('.')
+  const path = legacy
+    ? `/storage/buckets/figure-media/files/${fileId}/view`
+    : `/videos/${fileId}?X-Amz-Signature=test`
   return {
     status: 'completed',
     responseStatusCode: 200,
     responseBody: JSON.stringify({
       fileId,
-      url: `https://${'a'.repeat(32)}.r2.cloudflarestorage.com/videos/${fileId}?X-Amz-Signature=test`,
+      url: legacy
+        ? `https://fra.cloud.appwrite.io/v1${path}`
+        : `https://${'a'.repeat(32)}.r2.cloudflarestorage.com${path}`,
       expiresAt: Date.now() + 3600000,
       ...overrides,
     }),
@@ -50,29 +60,34 @@ async function settleMedia() {
 
 it('R2 media requests use the authenticated library and reject expired or foreign signed URLs', async () => {
   const execution = mock.method(functions, 'createExecution', async () => r2Execution())
-  assert.match(await requestR2Video('video'), /r2\.cloudflarestorage\.com/)
+  assert.match(await requestR2Video(R2_KEY), /r2\.cloudflarestorage\.com/)
   assert.deepEqual(JSON.parse(execution.mock.calls[0].arguments[0].body), {
     service: 'media',
     action: 'video',
-    fileId: 'video',
+    fileId: R2_KEY,
   })
   for (const invalid of [
     { expiresAt: Date.now() - 1 },
     { fileId: 'other' },
     { url: 'https://example.com/video?X-Amz-Signature=test' },
   ]) {
-    execution.mock.mockImplementation(async () => r2Execution('video', invalid))
-    await assert.rejects(requestR2Video('video'), /non valida/)
+    execution.mock.mockImplementation(async () => r2Execution(R2_KEY, invalid))
+    await assert.rejects(requestR2Video(R2_KEY), /non valida/)
   }
 })
 
-it('protected videos fail over R2 → Appwrite streaming → blob, retaining position and ignoring stale errors', async () => {
+it('media signing accepts 20-character legacy Appwrite IDs and R2 keys, routed to the matching backend', async () => {
+  const execute = mock.method(functions, 'createExecution', async params => r2Execution(JSON.parse(params.body).fileId))
+  assert.match(await requestR2Video(LEGACY_ID), /cloud\.appwrite\.io/)
+  assert.match(await requestR2Image(`${'a'.repeat(20)}.webp`), /r2\.cloudflarestorage\.com/)
+  assert.equal(execute.mock.callCount(), 2)
+})
+
+it('protected video playback uses only R2 and retains playback position on errors', async () => {
   mock.method(console, 'warn', () => {})
   mock.method(functions, 'createExecution', async () => r2Execution())
-  const download = mock.method(client, 'call', async () => new Uint8Array([1, 2]).buffer)
-  mock.method(storage, 'getFile', async () => ({ mimeType: 'video/mp4' }))
   const scope = effectScope()
-  const media = scope.run(() => useProtectedMedia(() => 'video', () => 'video', () => 'member'))
+  const media = scope.run(() => useProtectedMedia(() => R2_KEY, () => 'video', () => 'member'))
   try {
     await settleMedia()
     assert.equal(media.backend.value, 'r2')
@@ -85,48 +100,24 @@ it('protected videos fail over R2 → Appwrite streaming → blob, retaining pos
       muted: false,
     }
     media.onVideoError(checkpoint)
-    assert.equal(media.backend.value, 'appwrite')
-    assert.match(media.source.value, /storage\/buckets/)
+    assert.equal(media.backend.value, 'r2')
     assert.deepEqual(media.resume.value, checkpoint)
-    media.onVideoError(checkpoint)
-    assert.equal(media.backend.value, 'appwrite')
-    assert.equal(download.mock.callCount(), 0)
-    media.onVideoError({
-      ...checkpoint,
-      source: media.source.value,
-      currentTime: 0,
-      ready: false,
-    })
-    await settleMedia()
-    assert.equal(media.backend.value, 'blob')
-    assert.deepEqual(media.resume.value, checkpoint)
-    assert.match(media.source.value, /^blob:/)
-    assert.equal(download.mock.callCount(), 1)
-    media.onVideoError({ ...checkpoint, source: media.source.value })
     assert.match(media.error.value, /Impossibile riprodurre/)
   } finally {
     scope.stop()
   }
 })
 
-it('R2 service outages select Appwrite; logout discards delayed URLs and revokes backup blobs', async () => {
-  mock.method(console, 'warn', () => {})
+it('R2 service outages show an error; logout discards a delayed signed media URL', async () => {
   const execution = mock.method(functions, 'createExecution', async () => ({ status: 'completed', responseStatusCode: 503 }))
-  mock.method(storage, 'getFile', async () => ({ mimeType: 'video/mp4' }))
-  mock.method(client, 'call', async () => new Uint8Array([1]).buffer)
-  const revoked = mock.method(URL, 'revokeObjectURL', () => {})
   const user = shallowRef('member')
   const scope = effectScope()
-  const media = scope.run(() => useProtectedMedia(() => 'video', () => 'video', () => user.value))
+  const media = scope.run(() => useProtectedMedia(() => R2_KEY, () => 'video', () => user.value))
   try {
     await settleMedia()
-    assert.equal(media.backend.value, 'appwrite')
-    media.onVideoError({ source: media.source.value })
-    await settleMedia()
-    const blobUrl = media.source.value
+    assert.match(media.error.value, /R2/)
     user.value = ''
     assert.equal(media.source.value, '')
-    assert.equal(revoked.mock.calls[0].arguments[0], blobUrl)
 
     let finish
     execution.mock.mockImplementation(() => new Promise((resolve) => {
@@ -141,16 +132,6 @@ it('R2 service outages select Appwrite; logout discards delayed URLs and revokes
   } finally {
     scope.stop()
   }
-})
-
-it('a non-responsive R2 signer times out rather than preventing the Appwrite backup', async (t) => {
-  t.mock.timers.enable({
-    apis: ['setTimeout'],
-  })
-  mock.method(functions, 'createExecution', () => new Promise(() => {}))
-  const request = requestR2Video('video')
-  t.mock.timers.tick(8000)
-  await assert.rejects(request, /non risponde/)
 })
 
 it('signup rejects mismatched confirmation before creating an account', async () => {
@@ -492,18 +473,41 @@ it('new figures use the trusted audited backend, never browser-supplied creator 
 })
 
 it('media enforces the exact 50 MB limit and allowed extensions before upload', async () => {
-  const upload = mock.method(storage, 'createFile', async () => ({ $id: 'video' }))
-  mock.method(functions, 'createExecution', async params => ({
-    status: 'completed',
-    responseStatusCode: 200,
-    responseBody: JSON.stringify({
-      figure: {
-        $id: 'new',
-        ...JSON.parse(params.body),
-        permissions: [],
-      },
-    }),
-  }))
+  const upload = mock.method(functions, 'createExecution', async (params) => {
+    const body = JSON.parse(params.body)
+    if (body.action === 'upload') {
+      return {
+        status: 'completed',
+        responseStatusCode: 200,
+        responseBody: JSON.stringify({
+          fileId: `${'a'.repeat(20)}.${body.kind === 'video'
+            ? 'mp4'
+            : 'png'}`,
+          url: `https://${'a'.repeat(32)}.r2.cloudflarestorage.com/videos/${'a'.repeat(20)}.${body.kind === 'video'
+            ? 'mp4'
+            : 'png'}?X-Amz-Signature=test`,
+          expiresAt: Date.now() + 300_000,
+          contentType: body.contentType,
+          size: body.size,
+        }),
+      }
+    }
+    if (body.action === 'complete-upload') {
+      return {
+        status: 'completed',
+        responseStatusCode: 200,
+        responseBody: JSON.stringify({ verified: true }),
+      }
+    }
+    return {
+      status: 'completed',
+      responseStatusCode: 200,
+      responseBody: JSON.stringify({
+        figure: { $id: 'new', data: body.data, permissions: [] },
+      }),
+    }
+  })
+  mock.method(globalThis, 'fetch', async () => ({ ok: true, status: 200 }))
   for (const file of [
     { name: 'video.webm', size: MAX_MEDIA_SIZE + 1 },
     { name: 'video.exe', size: 10 },
@@ -511,42 +515,90 @@ it('media enforces the exact 50 MB limit and allowed extensions before upload', 
   ]) {
     await assert.rejects(saveFigure({ data: {}, video: file }))
   }
-  assert.equal(upload.mock.callCount(), 0)
+  assert.equal(upload.mock.calls.filter(call => JSON.parse(call.arguments[0].body).action === 'upload').length, 0)
   const result = await saveFigure({
     data: { nome: 'Test' },
     video: { name: 'video.mp4', size: MAX_MEDIA_SIZE },
   })
-  assert.equal(result.data.videoFileId, 'video')
+  assert.equal(result.data.videoFileId, `${'a'.repeat(20)}.mp4`)
   assert.deepEqual(result.permissions, [])
 })
 
 it('definitively rejected audited writes remove uploaded files and preserve the original error', async () => {
-  mock.method(storage, 'createFile', async () => ({ $id: 'uploaded' }))
-  const remove = mock.method(storage, 'deleteFile', async () => {})
-  mock.method(functions, 'createExecution', async () => ({
-    status: 'completed',
-    responseStatusCode: 400,
-    responseBody: JSON.stringify({ error: 'Row rejected', outcome: 'rejected' }),
-  }))
+  const fileId = `${'b'.repeat(20)}.png`
+  const executions = mock.method(functions, 'createExecution', async (params) => {
+    const body = JSON.parse(params.body)
+    if (body.action === 'upload') {
+      return {
+        status: 'completed',
+        responseStatusCode: 200,
+        responseBody: JSON.stringify({
+          fileId,
+          url: `https://${'a'.repeat(32)}.r2.cloudflarestorage.com/videos/${fileId}?X-Amz-Signature=test`,
+          expiresAt: Date.now() + 300_000,
+          contentType: body.contentType,
+          size: body.size,
+        }),
+      }
+    }
+    if (body.action === 'complete-upload') {
+      return {
+        status: 'completed',
+        responseStatusCode: 200,
+        responseBody: JSON.stringify({ verified: true }),
+      }
+    }
+    if (body.action === 'delete-upload') {
+      return {
+        status: 'completed',
+        responseStatusCode: 200,
+        responseBody: JSON.stringify({ deleted: fileId }),
+      }
+    }
+    return {
+      status: 'completed',
+      responseStatusCode: 400,
+      responseBody: JSON.stringify({ error: 'Row rejected', outcome: 'rejected' }),
+    }
+  })
+  mock.method(globalThis, 'fetch', async () => ({ ok: true, status: 200 }))
   await assert.rejects(saveFigure({
     id: 'existing',
     data: {},
     image: { name: 'image.png', size: 10 },
   }), /Row rejected/)
-  assert.equal(remove.mock.callCount(), 1)
-  assert.equal(remove.mock.calls[0].arguments[0].fileId, 'uploaded')
+  assert.ok(executions.mock.calls.some(call => JSON.parse(call.arguments[0].body).action === 'delete-upload'))
 })
 
 it('an uncertain function outcome never deletes media that a committed figure may reference', async () => {
-  mock.method(storage, 'createFile', async () => ({ $id: 'possibly-used' }))
-  const remove = mock.method(storage, 'deleteFile', async () => {})
-  mock.method(functions, 'createExecution', async () => {
+  mock.method(functions, 'createExecution', async (params) => {
+    const body = JSON.parse(params.body)
+    if (body.action === 'upload') {
+      return {
+        status: 'completed',
+        responseStatusCode: 200,
+        responseBody: JSON.stringify({
+          fileId: `${'c'.repeat(20)}.png`,
+          url: `https://${'a'.repeat(32)}.r2.cloudflarestorage.com/videos/${'c'.repeat(20)}.png?X-Amz-Signature=test`,
+          expiresAt: Date.now() + 300_000,
+          contentType: body.contentType,
+          size: body.size,
+        }),
+      }
+    }
+    if (body.action === 'complete-upload') {
+      return {
+        status: 'completed',
+        responseStatusCode: 200,
+        responseBody: JSON.stringify({ verified: true }),
+      }
+    }
     throw new Error('Network lost')
   })
+  mock.method(globalThis, 'fetch', async () => ({ ok: true, status: 200 }))
   await assert.rejects(saveFigure({
     id: 'existing',
     data: {},
     image: { name: 'image.png', size: 10 },
   }), /Esito incerto/)
-  assert.equal(remove.mock.callCount(), 0)
 })

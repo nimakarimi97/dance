@@ -25,9 +25,6 @@ const { source, error, loading, backend, resume, attempt, onVideoError } = usePr
         Riprova
       </button>
     </div>
-    <p v-if="kind === 'video' && backend && backend !== 'r2'" class="backup-status" role="status">
-      Video servito dal backup Appwrite.
-    </p>
     <VideoPlayer
       v-if="source && kind === 'video'" :key="source" :source="source" :title="title"
       :resume="resume" :failover-timeout="backend === 'r2' ? 12000 : 0"
@@ -52,11 +49,5 @@ img {
 .message {
   padding: 1rem;
   color: var(--text);
-}
-
-.backup-status {
-  margin: 0 0 0.5rem;
-  color: var(--muted);
-  font-size: 0.85rem;
 }
 </style>

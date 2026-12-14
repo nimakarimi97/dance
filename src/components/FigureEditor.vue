@@ -226,7 +226,7 @@ function fileSize(file) {
               <StudioIcon name="shield" />
               <div>
                 <strong>Solo per chi è in pista con noi</strong>
-                <p>Figure, immagini e video Appwrite restano riservati agli utenti che hanno effettuato l’accesso.</p>
+                <p>Figure, immagini e video R2 restano riservati agli utenti che hanno effettuato l’accesso.</p>
               </div>
             </div>
           </section>

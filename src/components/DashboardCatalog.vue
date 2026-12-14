@@ -296,7 +296,7 @@ function confirmDelete(figure) {
           <td v-if="admin">
             <span class="video-status" :class="{ ready: figure.videoFileId || figure.youtubeId }">
               <StudioIcon :name="figure.videoFileId || figure.youtubeId ? 'video' : 'clock'" />
-              <span>{{ figure.videoFileId ? 'Appwrite' : figure.youtubeId ? 'YouTube' : 'Da aggiungere' }}</span>
+              <span>{{ figure.videoFileId ? 'R2' : figure.youtubeId ? 'YouTube' : 'Da aggiungere' }}</span>
             </span>
           </td>
           <td class="date-column">

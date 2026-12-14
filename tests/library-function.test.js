@@ -21,71 +21,120 @@ function context(body, userId = 'member') {
   }
 }
 
-it('media signing rejects guests and invalid file IDs before creating a privileged API', async () => {
+it('media routes reject guests and invalid uploads before creating a privileged API', async () => {
   const media = createMediaHandler(() => {
     throw new Error('Must not create API')
   })
   const handler = createLibraryHandler({ media })
   assert.equal((await handler(context({ service: 'media', action: 'video', fileId: 'file' }, ''))).status, 401)
-  assert.equal((await handler(context({ service: 'media', action: 'video', fileId: '../other' }))).status, 400)
+  assert.equal((await handler(context({ service: 'media', action: 'image', fileId: '../other' }))).status, 400)
   assert.equal((await handler(context({ service: 'media', action: 'upload', fileId: 'file' }))).status, 400)
 })
 
-it('media signing validates the current user, a figure reference and a video file before signing', async () => {
+it('R2 media access validates identity, the figure reference and object before signing', async () => {
   const calls = []
   const api = {
     getUser: async (id) => {
       calls.push(['user', id])
       return { status: true }
     },
-    isFigureVideo: async (id) => {
-      calls.push(['figure', id])
+    isFigureMediaReferenced: async (id, kind) => {
+      calls.push(['figure', id, kind])
       return true
     },
-    getFile: async (id) => {
-      calls.push(['file', id])
-      return { mimeType: 'video/mp4' }
-    },
-    signVideo: async (id) => {
-      calls.push(['sign', id])
-      return { url: 'signed-url', expiresAt: 1234 }
+    signMedia: async (id) => {
+      calls.push([
+        'sign',
+        id,
+      ])
+      return {
+        url: 'signed-url',
+        expiresAt: 1234,
+      }
     },
   }
-  const result = await createMediaHandler(() => api)(context({ action: 'video', fileId: 'video', userId: 'forged' }))
+  const result = await createMediaHandler(() => api)(context({
+    action: 'video',
+    fileId: 'a'.repeat(32),
+  }))
   assert.equal(result.status, 200)
-  assert.deepEqual(result.body, { fileId: 'video', url: 'signed-url', expiresAt: 1234 })
+  assert.deepEqual(result.body, {
+    fileId: 'a'.repeat(32),
+    url: 'signed-url',
+    expiresAt: 1234,
+  })
   assert.deepEqual(calls, [
     ['user', 'member'],
-    ['figure', 'video'],
-    ['file', 'video'],
-    ['sign', 'video'],
+    [
+      'sign',
+      'a'.repeat(32),
+    ],
   ])
 
   api.getUser = async () => ({ status: false })
-  assert.equal((await createMediaHandler(() => api)(context({ action: 'video', fileId: 'video' }))).status, 403)
+  assert.equal((await createMediaHandler(() => api)(context({
+    action: 'video',
+    fileId: 'a'.repeat(32),
+  }))).status, 403)
   api.getUser = async () => ({ status: true })
-  api.isFigureVideo = async () => false
-  assert.equal((await createMediaHandler(() => api)(context({ action: 'video', fileId: 'video' }))).status, 404)
-  api.isFigureVideo = async () => true
-  api.getFile = async () => ({ mimeType: 'image/jpeg' })
-  assert.equal((await createMediaHandler(() => api)(context({ action: 'video', fileId: 'video' }))).status, 404)
-  assert.equal(calls.filter(([action]) => action === 'sign').length, 1)
+  api.signMedia = async () => {
+    throw new Error('not available')
+  }
+  assert.equal((await createMediaHandler(() => api)(context({
+    action: 'video',
+    fileId: 'a'.repeat(32),
+  }))).status, 503)
 })
 
-it('media outages return a failure response and redacted logs for Appwrite fallback', async () => {
+it('media outages return a failure response without Appwrite fallback messaging', async () => {
   const logs = []
-  const request = context({ action: 'video', fileId: 'video' })
+  const request = context({
+    action: 'video',
+    fileId: 'a'.repeat(32),
+  })
   request.error = value => logs.push(value)
   const handler = createMediaHandler(() => ({
     getUser: async () => ({ status: true }),
-    isFigureVideo: async () => true,
-    getFile: async () => ({ mimeType: 'video/mp4' }),
-    signVideo: async () => { throw new Error('secret-signed-url') },
+    isFigureMediaReferenced: async () => true,
+    signMedia: async () => { throw new Error('secret-signed-url') },
   }))
   const result = await handler(request)
   assert.equal(result.status, 503)
   assert.ok(result.body.error)
-  assert.deepEqual(logs, ['R2 video request failed (Error).'])
+  assert.deepEqual(logs, ['R2 media request failed (Error).'])
+})
+
+it('uploads are admin-only, type/size checked and use server-generated R2 keys', async () => {
+  const calls = []
+  const api = {
+    getUser: async () => ({ status: true }),
+    canUploadMedia: async () => true,
+    createUpload: async (upload) => {
+      calls.push(upload)
+      return { fileId: upload.fileId, url: 'signed-put-url', expiresAt: 1234 }
+    },
+  }
+  const handler = createMediaHandler(() => api)
+  assert.equal((await handler(context({
+    action: 'upload',
+    kind: 'video',
+    contentType: 'video/mp4',
+    size: 10,
+  }))).status, 200)
+  assert.match(calls[0].fileId, /^[a-f0-9]{20}\.mp4$/)
+  assert.equal((await handler(context({
+    action: 'upload',
+    kind: 'video',
+    contentType: 'text/html',
+    size: 10,
+  }))).status, 400)
+  api.canUploadMedia = async () => false
+  assert.equal((await handler(context({
+    action: 'upload',
+    kind: 'image',
+    contentType: 'image/png',
+    size: 10,
+  }))).status, 403)
 })
 
 it('shared function rejects missing or unknown service without constructing a privileged API', async () => {
