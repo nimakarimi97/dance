@@ -6,6 +6,7 @@ import { difficultyLabels } from '../lib/catalog.js'
 import { saveFigure } from '../lib/figures.js'
 import { parseYoutubeId } from '../lib/youtube.js'
 import StudioIcon from './StudioIcon.vue'
+import StudioLoader from './StudioLoader.vue'
 
 const props = defineProps({
   figure: { type: Object, default: null },
@@ -111,6 +112,7 @@ async function submit() {
     })
     emit('saved', result.$id)
   } catch (cause) {
+    saving.value = false
     await showError(cause.message || 'Salvataggio non riuscito. I dati sono ancora qui: riprova.')
   } finally {
     saving.value = false
@@ -302,10 +304,31 @@ function fileSize(file) {
         </button>
       </footer>
     </form>
+    <div v-if="saving" class="save-overlay">
+      <StudioLoader label="Salvataggio figura…" />
+    </div>
   </dialog>
 </template>
 
 <style scoped>
+.save-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  background: var(--scrim);
+}
+
+.save-overlay :deep(.studio-loader) {
+  width: min(16rem, calc(100% - 2rem));
+  height: auto;
+  border: 1px solid var(--studio-line);
+  border-radius: 18px;
+  background: var(--studio-panel);
+  box-shadow: var(--shadow);
+}
+
 .figure-editor {
   --editor-tint: color-mix(in srgb, var(--accent-text) 9%, var(--studio-panel));
   --editor-line: color-mix(in srgb, var(--accent-text) 42%, var(--studio-line));
