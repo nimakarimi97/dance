@@ -317,16 +317,11 @@ function fileSize(file) {
   z-index: 1;
   display: grid;
   place-items: center;
-  background: var(--scrim);
 }
 
 .save-overlay :deep(.studio-loader) {
   width: min(16rem, calc(100% - 2rem));
   height: auto;
-  border: 1px solid var(--studio-line);
-  border-radius: 18px;
-  background: var(--studio-panel);
-  box-shadow: var(--shadow);
 }
 
 .figure-editor {
