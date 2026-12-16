@@ -112,6 +112,10 @@ async function handleGoogleSignIn() {
         {{ isRecovery ? 'Inserisci la tua email per ricevere un link di recupero.' : 'Ritrova le tue figure, i preferiti e le liste di pratica.' }}
       </p>
 
+      <p v-if="isRecovery" class="hint recovery-help">
+        Se hai creato l’account con Google, puoi tornare al login e scegliere Continua con Google. Il recupero riguarda solo la password di questa app, non la password Google.
+      </p>
+
       <button v-if="!isRecovery" type="button" class="btn google" :disabled="isLoading" @click="handleGoogleSignIn">
         <svg
           width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"
@@ -365,6 +369,10 @@ input:focus {
   margin: 0;
   color: var(--muted);
   font-size: 0.9rem;
+}
+
+.recovery-help {
+  margin-bottom: 1rem;
 }
 
 .warning {
