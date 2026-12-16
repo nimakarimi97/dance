@@ -1,8 +1,8 @@
 {
   "prettier.enable": false,
-  "editor.formatOnSave": false,
+  "editor.formatOnSave": true,
+  "eslint.format.enable": true,
   "editor.codeActionsOnSave": {
-    "source.fixAll.eslint": "explicit",
     "source.organizeImports": "never"
   },
   "[javascript]": { "editor.defaultFormatter": "dbaeumer.vscode-eslint" },
@@ -13,6 +13,8 @@
   "[json]": { "editor.defaultFormatter": "dbaeumer.vscode-eslint" },
   "[jsonc]": { "editor.defaultFormatter": "dbaeumer.vscode-eslint" },
   "[yaml]": { "editor.defaultFormatter": "dbaeumer.vscode-eslint" },
+  "[css]": { "editor.defaultFormatter": "dbaeumer.vscode-eslint" },
+  "[scss]": { "editor.defaultFormatter": "dbaeumer.vscode-eslint" },
   "eslint.validate": [
     "javascript",
     "javascriptreact",
