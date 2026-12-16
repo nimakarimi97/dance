@@ -12,6 +12,14 @@
       } else if (window.location.hash.startsWith('#/')) {
         window.history.replaceState(null, '', `/${window.location.hash.slice(2)}`)
       }
+      if (window.location.pathname === '/auth/recovery' && window.location.search) {
+        const params = new URLSearchParams(window.location.search)
+        window.passwordRecoveryToken = {
+          userId: params.getAll('userId').length === 1 ? params.get('userId') : null,
+          secret: params.getAll('secret').length === 1 ? params.get('secret') : null,
+        }
+        window.history.replaceState(null, '', window.location.pathname)
+      }
     </script>
     <link rel="icon" href="/pwa-192.png" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

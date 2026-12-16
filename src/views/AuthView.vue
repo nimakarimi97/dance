@@ -1,12 +1,14 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { authError, registerWithEmail, signInWithEmail, signInWithGoogle } from '../lib/auth.js'
+import { authError, registerWithEmail, requestPasswordRecovery, signInWithEmail, signInWithGoogle } from '../lib/auth.js'
 
 const route = useRoute()
 const router = useRouter()
 
-const mode = ref('login')
+const mode = ref(route.query.recovery === '1'
+  ? 'recovery'
+  : 'login')
 const firstName = ref('')
 const lastName = ref('')
 const email = ref('')
@@ -16,8 +18,10 @@ const showPassword = ref(false)
 const showConfirmPassword = ref(false)
 const error = ref('')
 const isLoading = ref(false)
+const recoverySent = ref(false)
 
 const isRegistration = computed(() => mode.value === 'register')
+const isRecovery = computed(() => mode.value === 'recovery')
 const redirectDestination = computed(() => {
   const redirect = typeof route.query.redirect === 'string'
     ? route.query.redirect
@@ -29,6 +33,18 @@ const redirectDestination = computed(() => {
 
 async function submitAuth() {
   error.value = ''
+  if (isRecovery.value) {
+    isLoading.value = true
+    try {
+      await requestPasswordRecovery(email.value.trim(), `${window.location.origin}/auth/recovery`)
+      recoverySent.value = true
+    } catch (e) {
+      error.value = e.message || 'Impossibile inviare il link. Riprova.'
+    } finally {
+      isLoading.value = false
+    }
+    return
+  }
   if (isRegistration.value && password.value !== confirmPassword.value) {
     error.value = 'Le password non coincidono.'
     return
@@ -62,6 +78,20 @@ function toggleMode() {
   showConfirmPassword.value = false
 }
 
+function showRecovery() {
+  mode.value = 'recovery'
+  error.value = ''
+  recoverySent.value = false
+  password.value = ''
+  confirmPassword.value = ''
+}
+
+function showLogin() {
+  mode.value = 'login'
+  error.value = ''
+  recoverySent.value = false
+}
+
 async function handleGoogleSignIn() {
   error.value = ''
   try {
@@ -76,13 +106,13 @@ async function handleGoogleSignIn() {
   <main class="auth container">
     <section class="card">
       <h1 class="script">
-        {{ isRegistration ? 'Crea account' : 'Accedi' }}
+        {{ isRecovery ? 'Recupera password' : isRegistration ? 'Crea account' : 'Accedi' }}
       </h1>
       <p class="sub">
-        Ritrova le tue figure, i preferiti e le liste di pratica.
+        {{ isRecovery ? 'Inserisci la tua email per ricevere un link di recupero.' : 'Ritrova le tue figure, i preferiti e le liste di pratica.' }}
       </p>
 
-      <button type="button" class="btn google" :disabled="isLoading" @click="handleGoogleSignIn">
+      <button v-if="!isRecovery" type="button" class="btn google" :disabled="isLoading" @click="handleGoogleSignIn">
         <svg
           width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"
           aria-hidden="true"
@@ -96,11 +126,14 @@ async function handleGoogleSignIn() {
         Continua con Google
       </button>
 
-      <div class="divider">
+      <div v-if="!isRecovery" class="divider">
         <span>oppure</span>
       </div>
 
-      <form class="form" @submit.prevent="submitAuth">
+      <p v-if="isRecovery && recoverySent" class="hint" role="status">
+        Se esiste un account associato a questa email, riceverai un link per reimpostare la password. Controlla anche la cartella spam.
+      </p>
+      <form v-else class="form" @submit.prevent="submitAuth">
         <label v-if="isRegistration">
           Nome
           <input
@@ -122,7 +155,7 @@ async function handleGoogleSignIn() {
             :spellcheck="false" placeholder="nome@esempio.com" required
           >
         </label>
-        <label>
+        <label v-if="!isRecovery">
           Password
           <span class="password-input">
             <input
@@ -146,6 +179,9 @@ async function handleGoogleSignIn() {
             </button>
           </span>
         </label>
+        <button v-if="!isRegistration && !isRecovery" type="button" class="forgot" :disabled="isLoading" @click="showRecovery">
+          Password dimenticata?
+        </button>
         <label v-if="isRegistration">
           Conferma password
           <span class="password-input">
@@ -176,7 +212,7 @@ async function handleGoogleSignIn() {
           </span>
         </label>
 
-        <p v-if="error || authError" class="errore" role="alert">
+        <p v-if="error || (!isRecovery && authError)" class="errore" role="alert">
           {{ error || authError }}
         </p>
         <p v-if="isRegistration" class="hint">
@@ -185,12 +221,15 @@ async function handleGoogleSignIn() {
 
         <button type="submit" class="btn btn-primary submit" :disabled="isLoading">
           {{
-            isLoading ? (isRegistration ? 'Registrazione…' : 'Accesso…') : isRegistration ? 'Crea account' : 'Accedi'
+            isRecovery ? (isLoading ? 'Invio…' : 'Invia link') : isLoading ? (isRegistration ? 'Registrazione…' : 'Accesso…') : isRegistration ? 'Crea account' : 'Accedi'
           }}
         </button>
       </form>
 
-      <button type="button" class="toggle" :disabled="isLoading" @click="toggleMode">
+      <button v-if="isRecovery" type="button" class="toggle" :disabled="isLoading" @click="showLogin">
+        Torna al login
+      </button>
+      <button v-else type="button" class="toggle" :disabled="isLoading" @click="toggleMode">
         {{ isRegistration ? 'Hai già un account? Accedi' : 'Non hai un account? Registrati' }}
       </button>
     </section>
@@ -338,6 +377,17 @@ input:focus {
 
 .submit {
   width: 100%;
+}
+
+.forgot {
+  justify-self: end;
+  padding: 0.3rem 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
 
 .toggle {

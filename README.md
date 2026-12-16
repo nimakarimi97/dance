@@ -18,6 +18,7 @@ La configurazione pubblica predefinita punta al progetto `dance-salsa-bachata` n
 
 - Registrazione con nome, email, password e conferma password; accesso automatico dopo la registrazione.
 - Accesso email/password oppure Google, se il provider è configurato nel progetto.
+- Da **Password dimenticata?** si richiede un link email valido un'ora per scegliere una nuova password. Il recupero non effettua l'accesso automaticamente. Configura l'invio email di Appwrite e registra il dominio del sito come piattaforma Web; ripubblica il frontend per attivare il flusso.
 - Le pagine delle danze e delle figure richiedono una sessione valida. I dati non sono inclusi nel bundle pubblico né memorizzati nella cache del service worker. Solo i dettagli testuali salvati esplicitamente dall'utente sono disponibili nella vista locale offline.
 - Il contenuto pubblico è disattivato per impostazione predefinita. Imposta `VITE_FEATURE_PUBLIC_CONTENT=true` solo se vuoi consentire l'accesso ospite e hai configurato di conseguenza i permessi Appwrite; il deploy GitHub Pages forza il valore sicuro `false`.
 - Registra i domini del sito come piattaforme Web in Appwrite (`localhost` per lo sviluppo).

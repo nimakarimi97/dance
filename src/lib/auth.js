@@ -102,6 +102,19 @@ export async function signInWithEmail(email, password) {
   webAnalytics.track('sign_in_completed', { method: 'email_password' })
 }
 
+export async function requestPasswordRecovery(email, url) {
+  try {
+    await account.createRecovery({ email, url })
+  } catch (error) {
+    if (error.type !== 'user_not_found')
+      throw error
+  }
+}
+
+export function resetPassword(userId, secret, password) {
+  return account.updateRecovery({ userId, secret, password })
+}
+
 export async function signInWithMagicUrlToken(userId, secret) {
   await account.createSession({ userId, secret })
   await refreshUser()

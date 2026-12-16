@@ -134,8 +134,8 @@ function trackNavigation(target) {
 
       <nav class="tabs" aria-label="Principale">
         <RouterLink
-          to="/" class="tab" :class="{ 'tab-on': route.name === 'home' }" :aria-current="route.name === 'home' ? 'page' : undefined"
-          @click="trackNavigation('home')"
+          to="/" class="tab" :class="{ 'tab-on': route.name === 'home' }"
+          :aria-current="route.name === 'home' ? 'page' : undefined" @click="trackNavigation('home')"
         >
           <StudioIcon name="home" />
           <span>Home</span>
@@ -179,7 +179,10 @@ function trackNavigation(target) {
 
     <RouterView v-slot="{ Component }">
       <Transition name="page" mode="out-in">
-        <component :is="Component" v-if="!route.meta.requiresAuth || isLoggedIn" :key="currentUser?.$id || 'guest'" />
+        <component
+          :is="Component" v-if="!route.meta.requiresAuth || isLoggedIn"
+          :key="route.name === 'auth-recovery' ? 'auth-recovery' : currentUser?.$id || 'guest'"
+        />
       </Transition>
     </RouterView>
 

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { after, afterEach, it, mock } from 'node:test'
+import { runInNewContext } from 'node:vm'
 import { Query } from 'appwrite'
 import { createServer } from 'vite'
 import { effectScope, shallowRef } from 'vue'
@@ -56,6 +58,60 @@ function r2Execution(fileId = R2_KEY, overrides = {}, backend = 'r2') {
 async function settleMedia() {
   await new Promise(resolve => setImmediate(resolve))
 }
+
+it('removes recovery credentials before loading page scripts, including GitHub Pages redirects', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+  const script = html.match(/<script>([\s\S]*?)<\/script>/)[1]
+  for (const path of [
+    '/auth/recovery?userId=user&secret=token',
+    '/?/auth/recovery?userId=user~and~secret=token',
+  ]) {
+    let location = new URL(path, 'https://example.com')
+    const window = {
+      get location() { return location },
+      history: {
+        replaceState(_state, _title, url) {
+          location = new URL(url, location)
+        },
+      },
+    }
+    runInNewContext(script, { window, URLSearchParams })
+    assert.equal(location.href, 'https://example.com/auth/recovery')
+    assert.equal(window.passwordRecoveryToken.userId, 'user')
+    assert.equal(window.passwordRecoveryToken.secret, 'token')
+  }
+})
+
+it('requests a recovery link and does not reveal an unknown account', async () => {
+  const create = mock.method(account, 'createRecovery', async () => {})
+  await auth.requestPasswordRecovery('test@example.com', 'https://example.com/auth/recovery')
+  assert.deepEqual(create.mock.calls[0].arguments[0], {
+    email: 'test@example.com',
+    url: 'https://example.com/auth/recovery',
+  })
+  create.mock.mockImplementation(async () => {
+    throw Object.assign(new Error('not found'), { type: 'user_not_found' })
+  })
+  await assert.doesNotReject(auth.requestPasswordRecovery('missing@example.com', 'https://example.com/auth/recovery'))
+  create.mock.mockImplementation(async () => {
+    throw new Error('network failed')
+  })
+  await assert.rejects(auth.requestPasswordRecovery('test@example.com', 'https://example.com/auth/recovery'), /network failed/)
+})
+
+it('completes recovery with the token and propagates invalid-token errors', async () => {
+  const update = mock.method(account, 'updateRecovery', async () => {})
+  await auth.resetPassword('user-id', 'secret', 'new-password')
+  assert.deepEqual(update.mock.calls[0].arguments[0], {
+    userId: 'user-id',
+    secret: 'secret',
+    password: 'new-password',
+  })
+  update.mock.mockImplementation(async () => {
+    throw new Error('invalid token')
+  })
+  await assert.rejects(auth.resetPassword('user-id', 'expired', 'new-password'), /invalid token/)
+})
 
 it('R2 media requests use the authenticated library and reject expired or foreign signed URLs', async () => {
   const execution = mock.method(functions, 'createExecution', async () => r2Execution())

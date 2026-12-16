@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { isFeatureEnabled } from './config/features.js'
 import { ensureAuth, isAdmin, isLoggedIn, isSuperAdmin, refreshUser } from './lib/auth.js'
 import AuthFailureView from './views/AuthFailureView.vue'
+import AuthRecoveryView from './views/AuthRecoveryView.vue'
 import AuthSuccessView from './views/AuthSuccessView.vue'
 import AuthView from './views/AuthView.vue'
 import DanzaView from './views/DanzaView.vue'
@@ -63,6 +64,12 @@ export const router = createRouter({
       name: 'auth',
       component: AuthView,
       meta: { feature: 'auth', guestOnly: true },
+    },
+    {
+      path: '/auth/recovery',
+      name: 'auth-recovery',
+      component: AuthRecoveryView,
+      meta: { feature: 'auth' },
     },
     {
       path: '/auth/success',
@@ -151,7 +158,7 @@ router.beforeEach(async (to) => {
       }
     }
   }
-  if (guestOnly && isLoggedIn.value)
+  if (guestOnly && isLoggedIn.value && !(to.name === 'auth' && to.query.recovery === '1'))
     return { name: 'dashboard' }
   return true
 })
