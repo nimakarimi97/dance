@@ -36,3 +36,9 @@ rtk bypass <cmd>      # Run raw (no filtering) but track usage
 ## Appwrite function changes
 
 When changing an Appwrite function, tell the user that the function must be redeployed for the changes to take effect. Do not build or deploy it until the user explicitly confirms. After confirmation, build and deploy the affected function yourself using the available Appwrite deployment workflow, then report the result.
+
+## Keep in sync with the sibling project
+
+This project and nimakarimi97/nimakarimi.me (../nk.me) share the same architecture and tooling. When changing CI/deploy workflows, branch protection, Dependabot, ESLint or editor settings here, apply the equivalent change to the other project as well.
+
+Required status checks on `main` use the bare job id with the GitHub Actions app (app_id 15368), not the display name like "Workflow / job". If you rename a required job, update branch protection in the same change.
