@@ -15,7 +15,7 @@
   "dependencies": {
     "@videojs/html": "^10.7.0",
     "appwrite": "^29.3.1",
-    "chart.js": "^4.6.1",
+    "chart.js": "^4.6.3",
     "gsap": "^3.15.0",
     "vue": "^3.5.42",
     "vue-chartjs": "^5.3.4",
