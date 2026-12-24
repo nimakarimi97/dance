@@ -36,10 +36,10 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: [
-          'brand-96.png',
-          'pwa-192.png',
-          'apple-touch-icon.png',
-        ],
+        'brand-96.png',
+        'pwa-192.png',
+        'apple-touch-icon.png',
+      ],
       manifest: {
         name: 'Salsa & Bachata · Figure',
         short_name: 'Figure',
