@@ -1,15 +1,18 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { isFeatureEnabled } from './config/features.js'
 import { ensureAuth, isAdmin, isLoggedIn, isSuperAdmin, refreshUser } from './lib/auth.js'
-import AuthFailureView from './views/AuthFailureView.vue'
-import AuthRecoveryView from './views/AuthRecoveryView.vue'
-import AuthSuccessView from './views/AuthSuccessView.vue'
-import AuthView from './views/AuthView.vue'
-import DanzaView from './views/DanzaView.vue'
-import DashboardView from './views/DashboardView.vue'
-import FiguraView from './views/FiguraView.vue'
 import HomeView from './views/HomeView.vue'
-import OfflineView from './views/OfflineView.vue'
+
+// Route-level code splitting: only the home view ships in the initial bundle.
+// Dashboard, auth, figure (video player) and offline views load on demand.
+const AuthFailureView = () => import('./views/AuthFailureView.vue')
+const AuthRecoveryView = () => import('./views/AuthRecoveryView.vue')
+const AuthSuccessView = () => import('./views/AuthSuccessView.vue')
+const AuthView = () => import('./views/AuthView.vue')
+const DanzaView = () => import('./views/DanzaView.vue')
+const DashboardView = () => import('./views/DashboardView.vue')
+const FiguraView = () => import('./views/FiguraView.vue')
+const OfflineView = () => import('./views/OfflineView.vue')
 
 const contentRequiresAuth = !isFeatureEnabled('publicContent')
 
