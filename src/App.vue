@@ -116,7 +116,7 @@ function trackNavigation(target) {
 
     <header class="topbar">
       <RouterLink to="/" class="brand" @click="trackNavigation('home')">
-        <img class="brand-mark" src="/pwa-192.png" alt="" aria-hidden="true">
+        <img class="brand-mark" src="/brand-96.png" alt="" aria-hidden="true" width="96" height="96" decoding="async">
         <span class="brand-name" translate="no">Salsa &amp; Bachata</span>
       </RouterLink>
       <div class="header-actions">

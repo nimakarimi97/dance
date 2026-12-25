@@ -36,9 +36,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: [
+        'brand-96.png',
         'pwa-192.png',
-        'pwa-512.png',
-        'pwa-maskable-512.png',
         'apple-touch-icon.png',
       ],
       manifest: {
@@ -77,6 +76,18 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,woff2}'],
+        // Keep the precache lean: admin-only chunks, unused video-player
+        // locale chunks and the large install icons are fetched on demand
+        // instead of on every service-worker update.
+        globIgnores: [
+          '**/Admin*.js',
+          '**/Admin*.css',
+          'assets/??-*.js',
+          'assets/??-??-*.js',
+          'assets/parse-vtt-*.js',
+          'pwa-512.png',
+          'pwa-maskable-512.png',
+        ],
         cleanupOutdatedCaches: true,
         // Fonts are served by Google, so cache them at runtime after the first visit.
         runtimeCaching: [

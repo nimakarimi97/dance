@@ -228,7 +228,7 @@ onBeforeUnmount(() => animationContext?.revert())
             :src="`https://www.youtube-nocookie.com/embed/${videoId}?hl=it&cc_lang_pref=it&rel=0&playsinline=1`"
             :title="`Video: ${currentFigure.nome}`"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            referrerpolicy="strict-origin-when-cross-origin" allowfullscreen
+            referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"
           />
         </div>
         <div v-else class="placeholder-body">
