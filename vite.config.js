@@ -51,8 +51,10 @@ export default defineConfig({
         display: 'standalone',
         orientation: 'portrait',
         categories: ['education', 'lifestyle'],
-        background_color: '#0f172a',
-        theme_color: '#0f172a',
+        // Match the light UI / <meta name="theme-color"> in index.html;
+        // theme.js updates the meta at runtime for dark mode.
+        background_color: '#f6f7f8',
+        theme_color: '#f6f7f8',
         icons: [
           {
             src: 'pwa-192.png',
