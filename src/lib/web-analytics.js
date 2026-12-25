@@ -19,6 +19,7 @@ const PROP_KEYS = new Set([
   'href',
   'filename',
   'extension',
+  'message',
 ])
 
 function cleanUrl(value, campaigns = false) {
